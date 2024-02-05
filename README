@@ -1,0 +1,21 @@
+This is the project 1 readme for CSCI 4061
+
+Condensed Description of the Project:
+6 outcomes:
+    1. Correct answer
+    2. Too slow
+    3. Wrong answer
+    4. Crashes
+    5. Infinite Loop
+    6. Blocked
+
+
+Tasks needed to do:
+    - Format output correctly
+    - Reading the list of executables from "submissions.txt"
+    - Reading the correct value of B and creating the batch size
+    - Determining if correct output or not
+    - Determining other states (core of the project here)
+
+TO-DO:
+    - For now the most important thing is the intermediate submission due Wednesday, which by then we need to read the executables and determine if they have the correct output or not.
