@@ -13,8 +13,8 @@ int main(int argc, char *argv[]) {
         perror("Fetching CPU core count failed: ");
         exit(EXIT_FAILURE);
     }
-    char cpu_count[2];
-    if (!fgets(cpu_count, 2, pipe)) {
+    char cpu_count[3];
+    if (!fgets(cpu_count, 3, pipe)) {
         perror("Error reading the cpu core count from command: ");
     }
     int B = atoi(cpu_count);
