@@ -28,12 +28,12 @@ int main(int argc, char *argv[]) {
 
     // Read the executables from submissions.txt
     // Store the executable file names in a cstring array
-    // int num_execs = system("cat submissions.txt | wc -l");
-    // FILE *f = fopen("submissions.txt", "r");
-    // if (f == NULL) {
-    //     perror("There was an error opening the file: ");
-    //     return 1;
-    // }
+    int num_execs = system("cat submissions.txt | wc -l");
+    FILE *f = fopen("submissions.txt", "r");
+    if (f == NULL) {
+        perror("There was an error opening the file: ");
+        return 1;
+    }
     // How could pointers be implemented here????
     // char execs[num_execs][30]; // we will use 30 characters as the max size for executable file name
     // for (int i = 0; i < num_execs; i++) {
@@ -42,5 +42,9 @@ int main(int argc, char *argv[]) {
     //         return 1;
     //     }
     // }
+    char execs[PATH_MAX];
+    while (!fgets(execs, PATH_MAX, f)) {
+        printf("%s\n", execs);
+    }
 
 }     

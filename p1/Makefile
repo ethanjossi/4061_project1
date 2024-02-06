@@ -3,7 +3,7 @@
 # Variables
 CC=gcc
 CFLAGS=-Wall -g
-N ?= 1
+N ?= 4
 SOURCE_FILE=template.c
 TEST_DIR=./test
 BINARIES=$(addprefix $(TEST_DIR)/test_, $(shell seq 1 $(N)))
