@@ -1,12 +1,9 @@
 #include "include/utility.h"
 
-
-void create_executables() {
-    write_filepath_to_submissions("test", "submissions.txt");
-}
-
-
 int main(int argc, char *argv[]) {
+    // Create submissions.txt
+    write_filepath_to_submissions("test", "submissions.txt");
+
     // Check that the number of arguments is proper
     if (argc != 1) {
         printf("This program takes no arguments.");
@@ -23,28 +20,45 @@ int main(int argc, char *argv[]) {
     if (!fgets(cpu_count, 3, pipe)) {
         perror("Error reading the cpu core count from command: ");
     }
-    int B = atoi(cpu_count);
-    printf("Running autograder with %d batch size.\n", B);
+    int batch_size = atoi(cpu_count);
+    printf("Running autograder with %d batch size.\n", batch_size);
 
-    // Read the executables from submissions.txt
-    // Store the executable file names in a cstring array
-    int num_execs = system("cat submissions.txt | wc -l");
+    // Reading the executable file names
     FILE *f = fopen("submissions.txt", "r");
     if (f == NULL) {
         perror("There was an error opening the file: ");
         return 1;
     }
-    // How could pointers be implemented here????
-    // char execs[num_execs][30]; // we will use 30 characters as the max size for executable file name
-    // for (int i = 0; i < num_execs; i++) {
-    //     if (fgets(execs[i], 30, f) == NULL) {
-    //         perror("There was an error reading the file");
-    //         return 1;
-    //     }
+    // Test to print out all the executables
+    char execs[30];
+    // while (fgets(execs, 30, f)) {
+    //     printf("%s", execs);
     // }
-    char execs[PATH_MAX];
-    while (!fgets(execs, PATH_MAX, f)) {
-        printf("%s\n", execs);
+
+    // Go until the end of the file, so until every executable has been run
+    // While (not eof)
+        // run a batch size of B (this will be a for loop)
+            // for each batch size, fork into a new process and exec the next executable
+            // if the parent, wait until all childs have finished. 
+            // catch the return values
+    for (int i = 0; i < batch_size; i++) {
+        if (!gets(execs, 30, f)) {
+            // Failure or no more lines
+            break;
+        }
+        printf("Starting up process %d to run executable %s", i, execs);
+        pid_t pid = fork();
+        if (pid > 0) { // PARENT
+
+        } else if (pid == 0) { // CHILD
+
+        } else {
+            // error in forking
+            perror("There was an error forking: ");
+            exit(EXIT_FAILURE);
+        }
     }
+
+
 
 }     
