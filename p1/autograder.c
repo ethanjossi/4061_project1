@@ -1,5 +1,11 @@
 #include "include/utility.h"
 
+
+void create_executables() {
+    write_filepath_to_submissions("test", "submissions.txt");
+}
+
+
 int main(int argc, char *argv[]) {
     // Check that the number of arguments is proper
     if (argc != 1) {
