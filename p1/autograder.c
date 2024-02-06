@@ -7,25 +7,34 @@ int main(int argc, char *argv[]) {
         return 1; // unsuccessful
     }
 
-    // Find the correct B value
-    int B = system("cat /proc/cpuinfo | grep processor | wc -l");
+    // Finding the B value
+    FILE *pipe = popen("cat /proc/cpuinfo | grep processor | wc -l", "r");
+    if (!pipe) {
+        perror("Fetching CPU core count failed: ");
+        exit(EXIT_FAILURE);
+    }
+    char cpu_count[2];
+    if (!fgets(cpu_count, 2, pipe)) {
+        perror("Error reading the cpu core count from command: ");
+    }
+    int B = atoi(cpu_count);
     printf("Running autograder with %d batch size.\n", B);
 
     // Read the executables from submissions.txt
     // Store the executable file names in a cstring array
-    int num_execs = system("cat submissions.txt | wc -l");
-    FILE *f = fopen("submissions.txt", "r");
-    if (f == NULL) {
-        perror("There was an error opening the file: ");
-        return 1;
-    }
+    // int num_execs = system("cat submissions.txt | wc -l");
+    // FILE *f = fopen("submissions.txt", "r");
+    // if (f == NULL) {
+    //     perror("There was an error opening the file: ");
+    //     return 1;
+    // }
     // How could pointers be implemented here????
-    char execs[num_execs][30]; // we will use 30 characters as the max size for executable file name
-    for (int i = 0; i < num_execs; i++) {
-        if (fgets(execs[i], 30, f) == NULL) {
-            perror("There was an error reading the file");
-            return 1;
-        }
-    }
+    // char execs[num_execs][30]; // we will use 30 characters as the max size for executable file name
+    // for (int i = 0; i < num_execs; i++) {
+    //     if (fgets(execs[i], 30, f) == NULL) {
+    //         perror("There was an error reading the file");
+    //         return 1;
+    //     }
+    // }
 
 }     
