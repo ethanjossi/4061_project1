@@ -32,8 +32,7 @@ int main(int argc, char *argv[]) {
     seed += pi;
     srandom(seed);
   
-    int mode = random() % 6 + 1;
-
+    int mode = random() % 2 + 1;
     printf("mode is: %d\n", mode); 
     switch (mode) {
         case 1:
