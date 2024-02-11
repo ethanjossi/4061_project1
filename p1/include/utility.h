@@ -13,6 +13,8 @@
 #include <sys/time.h>
 #include <limits.h> // For PATH_MAX
 
+#include  <stdbool.h>
+
 
 #define S 1   // Define timeout for slow
 #define L 5  // Define timeout for stuck or infinite
