@@ -29,12 +29,6 @@ int main(int argc, char *argv[]) {
     printf("Running autograder with %d batch size.\n", batch_size);
     printf("Autograder is running on process #%d\n", getpid());
 
-    // Go until the end of the file, so until every executable has been run
-    // While (not eof)
-        // run a batch size of B (this will be a for loop)
-            // for each batch size, fork into a new process and exec the next executable
-            // if the parent, wait until all childs have finished. 
-            // catch the return values
     int status[batch_size];
     for (int i = 0; i < batch_size; i++) {
         
@@ -55,6 +49,13 @@ int main(int argc, char *argv[]) {
             exit(EXIT_FAILURE);
         }
     }
+    // while (wait) {
+    //     check status
+    //     sleep (100 microseconds)
+    //     count loop iterations
+    //     if finishes greater in greater than 2 seconds but less than 5 -> slow process
+    //     else it finished in more than 5 seconds -> infinite process
+    // }
     
 }
 
@@ -80,18 +81,18 @@ char **get_executables(char *file_name, int *size) {
 
 char get_process_state(const pid_t pid) {
     char pid_str[45];
-    sprintf(pid_str, "cat /proc/%d/status | grep Status", pid);
+    sprintf(pid_str, "cat /proc/%d/status | grep State", pid);
     FILE *pipe = popen(pid_str, "r");
     if (!pipe) {
         perror("Pipe to /proc/<pid>/status directory failed");
         exit(EXIT_FAILURE);
     }
-    char state[25];
-    if (!fgets(state, 25, pipe)) {
-        perror("Error reading pid status failed");
+    char state[20];
+    if (fgets(state, 20, pipe) == NULL) {
+        perror("Reading PID status");
     }
     pclose(pipe);
-    return state[8];
+    return state[7];
 }
 
 
