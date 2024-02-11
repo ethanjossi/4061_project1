@@ -7,12 +7,13 @@
 #define INF_LOOP 5
 #define BLOCKED 6
 //variables for reading the name of the executables.
-#define MORE_LINES 1024
-#define MORE_CHARS 1025
+#define MORE_LINES 256
+#define MORE_CHARS 256
 
 int cal_core_count();
 char get_process_state(const pid_t pid);
 char **get_executables(char *file_name, int *num_executables);
+void free_lines(char **lines, int total_lines);
 void print_output_status(const int **status, int num_inputs, char **executables, int num_execs);
 
 int main(int argc, char *argv[]) {
@@ -21,8 +22,13 @@ int main(int argc, char *argv[]) {
     char *file_name = "submissions.txt";
     write_filepath_to_submissions(path, file_name);
     int num_executables = 0;
-    get_executables(file_name, &num_executables);
+    char **lines = get_executables(file_name, &num_executables);
     printf("Num Executables: %d\n",num_executables);
+    for (size_t i = 0; i< num_executables; i++){
+        printf("%s\n",lines[i]);
+    }
+    free_lines(lines, num_executables);
+
     
 
     // Check that the number of arguments and calculate batch size
@@ -122,23 +128,23 @@ char **get_executables(char *file_name, int *num_executables) {
     fclose(f);
     lines = realloc(lines, sizeof(char *) * total_lines);
     *num_executables = total_lines;
-    for (size_t i = 0; i< total_lines; i++){
-        printf("%s\n",lines[i]);
-    }
-    for (size_t i = 0; i< total_lines; i++){
-        free(lines[i]);
-    }
-    free(lines);
+    // for (size_t i = 0; i< total_lines; i++){
+    //     printf("%s\n",lines[i]);
+    // }
+    // for (size_t i = 0; i< total_lines; i++){
+    //     free(lines[i]);
+    // }
+    // free(lines);
     return lines;
 
 }
 
-// void erase_lines(char **lines, int *total_lines){
-//     for (size_t i = 0; i< *total_lines; i++){
-//         free(lines[i]);
-//     }
-//     free(lines);
-// }
+void free_lines(char **lines, int total_lines){
+    for (size_t i = 0; i< total_lines; i++){
+        free(lines[i]);
+    }
+    free(lines);
+}
 
 
 char get_process_state(const pid_t pid) {
