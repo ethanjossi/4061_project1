@@ -7,13 +7,15 @@
 #define INF_LOOP 5
 #define BLOCKED 6
 //variables for reading the name of the executables.
-#define MORE_LINES 256
-#define MORE_CHARS 256
+#define MAX_LINES 256
+#define MAX_CHARS 256
+#define MAX_TESTS 20
 
 int cal_core_count();
 char get_process_state(const pid_t pid);
 char **get_executables(char *file_name, int *num_executables);
-void free_lines(char **lines, int total_lines);
+void free_executables(char **lines, int total_lines);
+char* number_to_error(int error);
 void print_output_status(const int **status, int num_inputs, char **executables, int num_execs);
 
 int main(int argc, char *argv[]) {
@@ -22,12 +24,14 @@ int main(int argc, char *argv[]) {
     char *file_name = "submissions.txt";
     write_filepath_to_submissions(path, file_name);
     int num_executables = 0;
-    char **lines = get_executables(file_name, &num_executables);
+    char **executables = get_executables(file_name, &num_executables);
     printf("Num Executables: %d\n",num_executables);
     for (size_t i = 0; i< num_executables; i++){
-        printf("%s\n",lines[i]);
+        printf("%s\n",executables[i]);
     }
-    free_lines(lines, num_executables);
+    free_executables(executables, num_executables);
+    // int matrix[2][3];
+    // printf("%d\n", matrix[0][0]); this is just trials on how to implement the results.
 
     
 
@@ -79,13 +83,13 @@ int main(int argc, char *argv[]) {
 */
 char **get_executables(char *file_name, int *num_executables) {
     // Reading the executable file names
-    FILE *f = fopen("submissions.txt", "r");
+    FILE *f = fopen(file_name, "r");
     if (f == NULL) {
         perror("There was an error opening the file: ");
         exit(1);
     }
     char **lines;
-    lines = malloc(sizeof(char *) * MORE_LINES);
+    lines = malloc(sizeof(char *) * MAX_LINES);
 
     size_t total_lines = 0;
     size_t total_chars = 0;
@@ -105,7 +109,7 @@ char **get_executables(char *file_name, int *num_executables) {
             break;
         }
         if (total_chars == 0){
-            lines[total_lines] = malloc(MORE_CHARS);
+            lines[total_lines] = malloc(MAX_CHARS);
         }
         lines[total_lines][total_chars] = c;
         total_chars ++;
@@ -115,12 +119,12 @@ char **get_executables(char *file_name, int *num_executables) {
 
             total_lines++;
             total_chars = 0;
-            if (total_lines % MORE_LINES ==0){
-                size_t new_size = total_lines + MORE_LINES;
+            if (total_lines % MAX_LINES ==0){
+                size_t new_size = total_lines + MAX_LINES;
                 lines = realloc(lines, sizeof(char*) * new_size);
             }
-        } else if (total_chars % MORE_CHARS == 0){
-            size_t new_size = total_chars + MORE_CHARS;
+        } else if (total_chars % MAX_CHARS == 0){
+            size_t new_size = total_chars + MAX_CHARS;
             lines[total_lines] = realloc(lines[total_lines], new_size);
         }
         
@@ -139,11 +143,31 @@ char **get_executables(char *file_name, int *num_executables) {
 
 }
 
-void free_lines(char **lines, int total_lines){
+void free_executables(char **lines, int total_lines){
     for (size_t i = 0; i< total_lines; i++){
         free(lines[i]);
     }
     free(lines);
+}
+
+char* number_to_error(int error){
+    switch (error) {
+        case CORRECT:
+            return "correct";
+        case SLOW:
+            return "slow";
+        case INCORRECT:
+            return "incorrect";
+        case CRASH:
+            return "crashes";
+        case INF_LOOP:
+            return "infinite loop";
+        case BLOCKED:
+            return "blocked";
+        default:
+            return "undefined";   
+    }
+    return "undefined";
 }
 
 
