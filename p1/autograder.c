@@ -6,15 +6,34 @@
 #define CRASH 4
 #define INF_LOOP 5
 #define BLOCKED 6
+//variables for reading the name of the executables.
+#define MAX_LINES 256
+#define MAX_CHARS 256
+#define MAX_TESTS 20
 
 int cal_core_count();
 char get_process_state(const pid_t pid);
-char **get_executables(char *file_name, int *size);
+char **get_executables(char *file_name, int *num_executables);
+void free_executables(char **lines, int total_lines);
+char* number_to_error(int error);
 void print_output_status(const int **status, int num_inputs, char **executables, int num_execs);
 
 int main(int argc, char *argv[]) {
     // Create submissions.txt
-    write_filepath_to_submissions("test", "submissions.txt");
+    char *path = "test";
+    char *file_name = "submissions.txt";
+    write_filepath_to_submissions(path, file_name);
+    int num_executables = 0;
+    char **executables = get_executables(file_name, &num_executables);
+    printf("Num Executables: %d\n",num_executables);
+    for (size_t i = 0; i< num_executables; i++){
+        printf("%s\n",executables[i]);
+    }
+    free_executables(executables, num_executables);
+    // int matrix[2][3];
+    // printf("%d\n", matrix[0][0]); this is just trials on how to implement the results.
+
+    
 
     // Check that the number of arguments and calculate batch size
     int batch_size;
@@ -56,26 +75,99 @@ int main(int argc, char *argv[]) {
     //     if finishes greater in greater than 2 seconds but less than 5 -> slow process
     //     else it finished in more than 5 seconds -> infinite process
     // }
-    
 }
 
 /*
  * Returns an array of strings. each element will not have a \n at the end of it
  * 
 */
-char **get_executables(char *file_name, int *size) {
+char **get_executables(char *file_name, int *num_executables) {
     // Reading the executable file names
-    FILE *f = fopen("submissions.txt", "r");
+    FILE *f = fopen(file_name, "r");
     if (f == NULL) {
         perror("There was an error opening the file: ");
         exit(1);
     }
-    char exec_name[30]; //test/test_3
-    if (!fgets(exec_name, 30, f)) {
-            
-    }
-    exec_name[(strcspn(exec_name, "\n"))] = 0; // removes the \n off the end of the file name
+    char **lines;
+    lines = malloc(sizeof(char *) * MAX_LINES);
+
+    size_t total_lines = 0;
+    size_t total_chars = 0;
+    char c;
+    do{
+        c = fgetc(f);
+        if (ferror(f)){
+            perror("There was an error reading the file: ");
+            exit(1);
+        }
+        if (feof(f)){
+            if (total_chars != 0){
+                lines[total_lines] = realloc(lines[total_lines], total_chars);
+                lines[total_lines][total_chars-1] = '\0';
+                total_lines++;
+            }
+            break;
+        }
+        if (total_chars == 0){
+            lines[total_lines] = malloc(MAX_CHARS);
+        }
+        lines[total_lines][total_chars] = c;
+        total_chars ++;
+        if (c == '\n'){
+            lines[total_lines] = realloc(lines[total_lines], total_chars);
+            lines[total_lines][total_chars-1] = '\0';
+
+            total_lines++;
+            total_chars = 0;
+            if (total_lines % MAX_LINES ==0){
+                size_t new_size = total_lines + MAX_LINES;
+                lines = realloc(lines, sizeof(char*) * new_size);
+            }
+        } else if (total_chars % MAX_CHARS == 0){
+            size_t new_size = total_chars + MAX_CHARS;
+            lines[total_lines] = realloc(lines[total_lines], new_size);
+        }
+        
+    } while(true);
     fclose(f);
+    lines = realloc(lines, sizeof(char *) * total_lines);
+    *num_executables = total_lines;
+    // for (size_t i = 0; i< total_lines; i++){
+    //     printf("%s\n",lines[i]);
+    // }
+    // for (size_t i = 0; i< total_lines; i++){
+    //     free(lines[i]);
+    // }
+    // free(lines);
+    return lines;
+
+}
+
+void free_executables(char **lines, int total_lines){
+    for (size_t i = 0; i< total_lines; i++){
+        free(lines[i]);
+    }
+    free(lines);
+}
+
+char* number_to_error(int error){
+    switch (error) {
+        case CORRECT:
+            return "correct";
+        case SLOW:
+            return "slow";
+        case INCORRECT:
+            return "incorrect";
+        case CRASH:
+            return "crashes";
+        case INF_LOOP:
+            return "infinite loop";
+        case BLOCKED:
+            return "blocked";
+        default:
+            return "undefined";   
+    }
+    return "undefined";
 }
 
 
