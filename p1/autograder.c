@@ -1,4 +1,5 @@
 #include "include/utility.h"
+#include <math.h>
 
 #define CORRECT 1
 #define SLOW 2
@@ -15,26 +16,19 @@ int cal_core_count();
 char get_process_state(const pid_t pid);
 char **get_executables(char *file_name, int *num_executables);
 void free_executables(char **lines, int total_lines);
-char* number_to_error(int error);
-void print_output_status(const int **status, int num_inputs, char **executables, int num_execs);
+char* num_to_result(int result);
+void print_output_status(int **status, int *inputs, int num_inputs, char **executables, int num_execs);
+int **create_status_array(int rows, int cols);
+void free_status_array(int **status, int rows, int cols);
+char **create_input_parameters(int num, char *argv[]);
+void free_input_parameters(int num, char **inputs);
 
 int main(int argc, char *argv[]) {
     // Create submissions.txt
-    char *path = "test";
+    char *path = "solutions";
     char *file_name = "submissions.txt";
     write_filepath_to_submissions(path, file_name);
-    int num_executables = 0;
-    char **executables = get_executables(file_name, &num_executables);
-    printf("Num Executables: %d\n",num_executables);
-    for (size_t i = 0; i< num_executables; i++){
-        printf("%s\n",executables[i]);
-    }
-    free_executables(executables, num_executables);
-    // int matrix[2][3];
-    // printf("%d\n", matrix[0][0]); this is just trials on how to implement the results.
-
     
-
     // Check that the number of arguments and calculate batch size
     int batch_size;
     if (argc > 2) {
@@ -48,26 +42,63 @@ int main(int argc, char *argv[]) {
     printf("Running autograder with %d batch size.\n", batch_size);
     printf("Autograder is running on process #%d\n", getpid());
 
-    int status[batch_size];
-    for (int i = 0; i < batch_size; i++) {
-        
-        //printf("Starting up process %d to run executable %s\n", i, exec_name);
-        pid_t pid = fork();
+    // Get and print the executable names
+    int num_executables = 0;
+    char **executables = get_executables(file_name, &num_executables);
+    printf("Num Executables: %d\n",num_executables);
+    for (size_t i = 0; i< num_executables; i++){
+        printf("%s\n",executables[i]);
+    }
 
-        if (pid > 0) { // PARENT
-            waitpid(-1, &status[i], WNOHANG);
-            //if (WIFEXITED(status)) { // States whether the child returned normally or not
-            //         printf("Child process exited normally\n.");
-            //}
-        } else if (pid == 0) { // CHILD
-            //execl(exec_name, exec_name, "3", (char *)NULL); 
+    // Assign the inputs
+    int num_inputs = argc - 2;
+    char **inputs = create_input_parameters(num_inputs, argv);
 
-        } else {
-            // error in forking
-            perror("There was an error forking: ");
-            exit(EXIT_FAILURE);
+    // Create the status array
+    int **status = create_status_array(num_executables, num_inputs);
+
+    // TEST CODE FOR STATUS ARRAY
+    //////////////////////////////////////////////////////
+    // int inputs[NUM_INPUTS] = {1, 1, 1};
+    // for (int i = 0; i < num_executables; i++) {
+    //     for (int j = 0; j < NUM_INPUTS; j++) {
+    //         status[i][j] = 3;
+    //     }
+    // }
+    // print_output_status(status, inputs, NUM_INPUTS, executables, num_executables);
+    // exit(0);
+    //////////////////////////////////////////////////////
+
+    // Running executables with input parameters
+    // For each input parameter:
+    for (int ip = 0; ip < num_inputs; ip++) {
+        // For each batch we need to do
+        char *input = inputs[ip];
+        for (int btc = 0; btc < ceil(num_executables/batch_size); btc++) {
+            // Fork the childs for each batch:
+            int temp_batch_size = batch_size;
+            if (btc == ceil(num_executables/batch_size) - 1 && (num_executables % batch_size != 0)) {
+                temp_batch_size = num_executables % batch_size;
+            }
+            for (int i = 0; i < temp_batch_size; i++) {
+                printf("Starting up process %d to run executable %s\n", i, executables[i]);
+                pid_t pid = fork();
+
+                if (pid > 0) { // PARENT
+
+                } else if (pid == 0) { // CHILD
+                    execl(executables[i], executables[i], input, (char *)NULL); 
+                } else {
+                    perror("There was an error forking: ");
+                    exit(EXIT_FAILURE);
+                }
+            }
         }
     }
+
+
+    // Fork the childs
+    
     // while (wait) {
     //     check status
     //     sleep (100 microseconds)
@@ -75,6 +106,9 @@ int main(int argc, char *argv[]) {
     //     if finishes greater in greater than 2 seconds but less than 5 -> slow process
     //     else it finished in more than 5 seconds -> infinite process
     // }
+    free_executables(executables, num_executables);
+    free_status_array(status, num_executables, num_inputs);
+    return 0;
 }
 
 /*
@@ -150,8 +184,25 @@ void free_executables(char **lines, int total_lines){
     free(lines);
 }
 
-char* number_to_error(int error){
-    switch (error) {
+
+char get_process_state(const pid_t pid) {
+    char pid_str[45];
+    sprintf(pid_str, "cat /proc/%d/status | grep State", pid);
+    FILE *pipe = popen(pid_str, "r");
+    if (!pipe) {
+        perror("Pipe to /proc/<pid>/status directory failed");
+        exit(EXIT_FAILURE);
+    }
+    char state[20];
+    if (fgets(state, 20, pipe) == NULL) {
+        perror("Reading PID status");
+    }
+    pclose(pipe);
+    return state[7];
+}
+
+char* num_to_result(int result){
+    switch (result) {
         case CORRECT:
             return "correct";
         case SLOW:
@@ -170,50 +221,50 @@ char* number_to_error(int error){
     return "undefined";
 }
 
-
-char get_process_state(const pid_t pid) {
-    char pid_str[45];
-    sprintf(pid_str, "cat /proc/%d/status | grep State", pid);
-    FILE *pipe = popen(pid_str, "r");
-    if (!pipe) {
-        perror("Pipe to /proc/<pid>/status directory failed");
-        exit(EXIT_FAILURE);
+void print_output_status(int **status, int *inputs, int num_inputs, char **executables, int num_execs) {
+    for (int row = 0; row < num_execs; row++) {
+        printf("%s: ", executables[row]);
+        for (int col = 0; col < num_inputs; col++) {
+            // printf("row: %d col: %d ", row, col);
+            printf("%d (%s)", inputs[col], num_to_result(status[row][col])); // example: 1 (success)
+            if (col != num_inputs - 1) {
+                printf(",  ");
+            }
+        }
+        printf("\n");
     }
-    char state[20];
-    if (fgets(state, 20, pipe) == NULL) {
-        perror("Reading PID status");
-    }
-    pclose(pipe);
-    return state[7];
 }
 
-
-void print_output_status(const int **status, int num_inputs, char **executables, int num_execs) {
-    for (int i = 0; i < num_inputs; i++) {
-        printf("Status of %d executable: ", i);
-        switch (0) {
-            case CORRECT:
-                printf("correct\n");
-                break;
-            case SLOW:
-                printf("slow\n");
-                break;
-            case INCORRECT:
-                printf("incorrect\n");
-                break;
-            case CRASH:
-                printf("Crashes\n");
-                break;
-            case INF_LOOP:
-                printf("infinite loop\n");
-                break;
-            case BLOCKED:
-                printf("Blocked");
-                break;
-            default:
-                break;
-        }
+int **create_status_array(int rows, int cols) {
+    int **status;
+    status = malloc(rows * sizeof(int *));
+    for (int i = 0; i < rows; i++) {
+        status[i] = malloc(cols * sizeof(*status[i]));
     }
+    return status;
+}
+
+void free_status_array(int **status, int rows, int cols) {
+    for (int i = 0; i < rows; i++) {
+        free(status[i]);
+    }
+    free(status);
+}
+
+void free_input_parameters(int num, char **inputs) {
+    for (int i = 0; i < num; i++) {
+        free(inputs[i]);
+    }
+    free(inputs);
+}
+
+char **create_input_parameters(int num, char *argv[]) {
+    char **inputs;
+    inputs = malloc(num*sizeof(char *));
+    for (int i = 0; i < num; i++) {
+        inputs[i] = argv[i+2];
+    }
+    return inputs;
 }
 
 int cal_core_count() {
