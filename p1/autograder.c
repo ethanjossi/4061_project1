@@ -31,10 +31,7 @@ int main(int argc, char *argv[]) {
     
     // Check that the number of arguments and calculate batch size
     int batch_size;
-    if (argc > 2) {
-        printf("This program takes 1 or 0 arguments for the batch size");
-        return 1; // unsuccessful
-    } else if (argc == 2) {
+    if (argc >= 2) {
         batch_size = atoi(argv[1]);
     } else {
         batch_size = cal_core_count();
@@ -56,6 +53,9 @@ int main(int argc, char *argv[]) {
 
     // Create the status array
     int **status = create_status_array(num_executables, num_inputs);
+
+    // PID_T arary
+    pid_t *pids
 
     // TEST CODE FOR STATUS ARRAY
     //////////////////////////////////////////////////////
@@ -99,7 +99,7 @@ int main(int argc, char *argv[]) {
 
     // Fork the childs
     
-    // while (wait) {
+    // while ((finished_pid = waitpid(-1, &exit_code, WNOHANG)) > 0) {
     //     check status
     //     sleep (100 microseconds)
     //     count loop iterations
