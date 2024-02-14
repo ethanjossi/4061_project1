@@ -1,6 +1,7 @@
 #include "include/utility.h"
 #include <math.h>
 
+#define NOT_DONE 0
 #define CORRECT 1
 #define SLOW 2
 #define INCORRECT 3
@@ -22,6 +23,7 @@ int **create_status_array(int rows, int cols);
 void free_status_array(int **status, int rows, int cols);
 char **create_input_parameters(int num, char *argv[]);
 void free_input_parameters(int num, char **inputs);
+void store_status(int **status, int temp_status, pid_t *pids, pid_t pid);
 
 int main(int argc, char *argv[]) {
     // Create submissions.txt
@@ -55,7 +57,7 @@ int main(int argc, char *argv[]) {
     int **status = create_status_array(num_executables, num_inputs);
 
     // PID_T arary
-    pid_t *pids
+    pid_t *pids = malloc(num_executables * sizeof(pid_t));
 
     // TEST CODE FOR STATUS ARRAY
     //////////////////////////////////////////////////////
@@ -69,45 +71,71 @@ int main(int argc, char *argv[]) {
     // exit(0);
     //////////////////////////////////////////////////////
 
+    int num_batches = ceil(num_executables/batch_size);
     // Running executables with input parameters
     // For each input parameter:
     for (int ip = 0; ip < num_inputs; ip++) {
         // For each batch we need to do
         char *input = inputs[ip];
-        for (int btc = 0; btc < ceil(num_executables/batch_size); btc++) {
-            // Fork the childs for each batch:
+        for (int btc = 0; btc < num_batches; btc++) {
+            printf("Batch %d:\n", btc);
+            // adjust the batch size if we are on the last iteration and
+            // the number of executables is not an even multiple of batch size
             int temp_batch_size = batch_size;
-            if (btc == ceil(num_executables/batch_size) - 1 && (num_executables % batch_size != 0)) {
+            if (btc == num_batches - 1 && (num_executables % batch_size != 0)) {
                 temp_batch_size = num_executables % batch_size;
             }
+            // Fork the childs for each batch:
             for (int i = 0; i < temp_batch_size; i++) {
                 printf("Starting up process %d to run executable %s\n", i, executables[i]);
                 pid_t pid = fork();
 
                 if (pid > 0) { // PARENT
-
+                    pids[btc*batch_size + i] = pid;
                 } else if (pid == 0) { // CHILD
-                    execl(executables[i], executables[i], input, (char *)NULL); 
+                    execl(executables[btc*batch_size + i], executables[btc*batch_size + i], input, (char *)NULL); 
                 } else {
                     perror("There was an error forking: ");
                     exit(EXIT_FAILURE);
                 }
             }
+            // while loop
+            pid_t finished_pid = 0;
+            int loop_iterations = 0;
+            int temp_status;
+            int finished = 0;
+            while (finished < temp_batch_size && loop_iterations <= L*20) {
+                finished_pid = waitpid(-1, &temp_status, WNOHANG);
+                // Correct or incorrect result
+                if (finished_pid > 0) {
+                    finished++;
+                    if (WIFEXITED(temp_status)) { // Process finished
+                        if (loop_iterations > S*20) {
+                            store_status(status, SLOW, pids, pid); // slow
+                            printf("Slow\n");
+                        } else if (WEXITSTATUS(temp_status) == 0) {
+                            store_status(status, CORRECT, pids, pid); // correct
+                            printf("correct\n");
+                        } else {
+                            store_status(status, INCORRECT, pids, pid); // incorrect
+                            printf("Incorrect\n");
+                        }
+                    } else {
+                        store_status(status, CRASH, pids, pid); // Crashed
+                        printf("Crashed\n");
+                    }
+                }
+                usleep(50000);
+                loop_iterations++;
+            }
         }
     }
 
-
-    // Fork the childs
-    
-    // while ((finished_pid = waitpid(-1, &exit_code, WNOHANG)) > 0) {
-    //     check status
-    //     sleep (100 microseconds)
-    //     count loop iterations
-    //     if finishes greater in greater than 2 seconds but less than 5 -> slow process
-    //     else it finished in more than 5 seconds -> infinite process
-    // }
+    // Free memory
+    free(pids);
     free_executables(executables, num_executables);
     free_status_array(status, num_executables, num_inputs);
+    free_input_parameters(num_inputs, inputs);
     return 0;
 }
 
@@ -239,7 +267,7 @@ int **create_status_array(int rows, int cols) {
     int **status;
     status = malloc(rows * sizeof(int *));
     for (int i = 0; i < rows; i++) {
-        status[i] = malloc(cols * sizeof(*status[i]));
+        status[i] = calloc(cols * sizeof(*status[i]));
     }
     return status;
 }
