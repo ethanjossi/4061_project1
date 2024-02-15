@@ -7,7 +7,7 @@
 #define S 1
 
 void infinite_loop() {
-    sleep(L);    // Simulating a infinite loop
+    sleep(L*2);    // Simulating a infinite loop
 }
 
 void slow_process() {
@@ -30,7 +30,7 @@ int main(int argc, char *argv[]) {
     seed += pi;
     srandom(seed);
   
-    int mode = random() % 3 + 1;
+    int mode = random() % 2 + 4;
     printf("mode is: %d\n", mode); 
     switch (mode) {
         case 1:
