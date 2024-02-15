@@ -18,12 +18,12 @@ char get_process_state(const pid_t pid);
 char **get_executables(char *file_name, int *num_executables);
 void free_executables(char **lines, int total_lines);
 char* num_to_result(int result);
-void print_output_status(int **status, int *inputs, int num_inputs, char **executables, int num_execs);
+void print_output_status(int **status, char **inputs, int num_inputs, char **executables, int num_execs);
 int **create_status_array(int rows, int cols);
 void free_status_array(int **status, int rows, int cols);
 char **create_input_parameters(int num, char *argv[]);
 void free_input_parameters(int num, char **inputs);
-void store_status(int **status, int temp_status, pid_t *pids, pid_t pid);
+void store_status(int **status, int temp_status, pid_t *pids, pid_t pid, int ip, int num_pids);
 
 int main(int argc, char *argv[]) {
     // Create submissions.txt
@@ -59,29 +59,20 @@ int main(int argc, char *argv[]) {
     // PID_T arary
     pid_t *pids = malloc(num_executables * sizeof(pid_t));
 
-    // TEST CODE FOR STATUS ARRAY
-    //////////////////////////////////////////////////////
-    // int inputs[NUM_INPUTS] = {1, 1, 1};
-    // for (int i = 0; i < num_executables; i++) {
-    //     for (int j = 0; j < NUM_INPUTS; j++) {
-    //         status[i][j] = 3;
-    //     }
-    // }
-    // print_output_status(status, inputs, NUM_INPUTS, executables, num_executables);
-    // exit(0);
-    //////////////////////////////////////////////////////
-
-    int num_batches = ceil(num_executables/batch_size);
+    // int num_batches = (int) (ceil(num_executables/((double)batch_size)));
+    int num_batches = num_executables/batch_size;
+    char *input;
+    int temp_batch_size;
     // Running executables with input parameters
     // For each input parameter:
     for (int ip = 0; ip < num_inputs; ip++) {
         // For each batch we need to do
-        char *input = inputs[ip];
+        input = inputs[ip];
         for (int btc = 0; btc < num_batches; btc++) {
             printf("Batch %d:\n", btc);
             // adjust the batch size if we are on the last iteration and
             // the number of executables is not an even multiple of batch size
-            int temp_batch_size = batch_size;
+            temp_batch_size = batch_size;
             if (btc == num_batches - 1 && (num_executables % batch_size != 0)) {
                 temp_batch_size = num_executables % batch_size;
             }
@@ -100,37 +91,54 @@ int main(int argc, char *argv[]) {
                 }
             }
             // while loop
+            // S and L are *20 because we sleep in useconds.
             pid_t finished_pid = 0;
             int loop_iterations = 0;
             int temp_status;
             int finished = 0;
             while (finished < temp_batch_size && loop_iterations <= L*20) {
                 finished_pid = waitpid(-1, &temp_status, WNOHANG);
-                // Correct or incorrect result
+                // executable finished
                 if (finished_pid > 0) {
                     finished++;
-                    if (WIFEXITED(temp_status)) { // Process finished
+                    if (WIFEXITED(temp_status)) { // Process finished with no error
                         if (loop_iterations > S*20) {
-                            store_status(status, SLOW, pids, pid); // slow
+                            store_status(status, SLOW, pids, finished_pid, ip, num_executables); // slow
                             printf("Slow\n");
                         } else if (WEXITSTATUS(temp_status) == 0) {
-                            store_status(status, CORRECT, pids, pid); // correct
+                            store_status(status, CORRECT, pids, finished_pid, ip, num_executables); // correct
                             printf("correct\n");
                         } else {
-                            store_status(status, INCORRECT, pids, pid); // incorrect
+                            store_status(status, INCORRECT, pids, finished_pid, ip, num_executables); // incorrect
                             printf("Incorrect\n");
                         }
-                    } else {
-                        store_status(status, CRASH, pids, pid); // Crashed
+                    } else { // process finished with error - crashed
+                        store_status(status, CRASH, pids, finished_pid, ip, num_executables); // Crashed
                         printf("Crashed\n");
                     }
                 }
                 usleep(50000);
                 loop_iterations++;
             }
+            // Here we check the remaining not yet finished pids for this batch. We read the status in /proc.
+            // If its blocked, mark as block, else it must be infinite loop. We know which pids have not yet finished
+            // because their status will be NOT_DONE in the status array
+            int start_pid = btc*batch_size; // Start position in the pid array
+            int end_pid = btc*batch_size + temp_batch_size; // end position in the pid array
+            for (int i = start_pid; i < end_pid; i++) {
+                if (status[i][ip] == NOT_DONE) {
+                    char temp = get_process_state(pids[i]);
+                    if (temp == 'D' || temp == 'S') {
+                        status[i][ip] = BLOCKED;
+                    } else {
+                        status[i][ip] = INF_LOOP;
+                    }
+                }
+            }
         }
     }
-
+    //Print output status
+    print_output_status(status, inputs, num_inputs, executables, num_executables);
     // Free memory
     free(pids);
     free_executables(executables, num_executables);
@@ -139,8 +147,18 @@ int main(int argc, char *argv[]) {
     return 0;
 }
 
+void store_status(int **status, int temp_status, pid_t *pids, pid_t pid, int ip, int num_pids) {
+    // find the index of the pid in the pids array and assign the same
+    // position in the status array with the status and input
+    for (int p = 0; p < num_pids; p++) {
+        if (pids[p] == pid) {
+            status[p][ip] = temp_status;
+        }
+    }
+}
+
 /*
- * Returns an array of strings. each element will not have a \n at the end of it
+ * Returns an array of strings of the executables. each element will not have a \n at the end of it
  * 
 */
 char **get_executables(char *file_name, int *num_executables) {
@@ -226,35 +244,37 @@ char get_process_state(const pid_t pid) {
         perror("Reading PID status");
     }
     pclose(pipe);
+    state[19] = 0;
+    printf("%s\n", state);
     return state[7];
 }
 
 char* num_to_result(int result){
     switch (result) {
         case CORRECT:
-            return "correct";
+            return "Correct";
         case SLOW:
-            return "slow";
+            return "Slow";
         case INCORRECT:
-            return "incorrect";
+            return "Incorrect";
         case CRASH:
-            return "crashes";
+            return "Crashed";
         case INF_LOOP:
-            return "infinite loop";
+            return "Infinite Loop";
         case BLOCKED:
-            return "blocked";
+            return "Blocked";
         default:
             return "undefined";   
     }
     return "undefined";
 }
 
-void print_output_status(int **status, int *inputs, int num_inputs, char **executables, int num_execs) {
+void print_output_status(int **status, char **inputs, int num_inputs, char **executables, int num_execs) {
     for (int row = 0; row < num_execs; row++) {
         printf("%s: ", executables[row]);
         for (int col = 0; col < num_inputs; col++) {
             // printf("row: %d col: %d ", row, col);
-            printf("%d (%s)", inputs[col], num_to_result(status[row][col])); // example: 1 (success)
+            printf("%d (%s)", atoi(inputs[col]), num_to_result(status[row][col])); // example: 1 (success)
             if (col != num_inputs - 1) {
                 printf(",  ");
             }
@@ -267,7 +287,7 @@ int **create_status_array(int rows, int cols) {
     int **status;
     status = malloc(rows * sizeof(int *));
     for (int i = 0; i < rows; i++) {
-        status[i] = calloc(cols * sizeof(*status[i]));
+        status[i] = calloc(cols, sizeof(*status[i]));
     }
     return status;
 }
@@ -280,9 +300,10 @@ void free_status_array(int **status, int rows, int cols) {
 }
 
 void free_input_parameters(int num, char **inputs) {
-    for (int i = 0; i < num; i++) {
-        free(inputs[i]);
-    }
+    // We don't need to free inputs[i] because that memory has already been assigned by argv and not by malloc()
+    // for (int i = 0; i < num; i++) {
+    //     free(inputs[i]);
+    // }
     free(inputs);
 }
 
