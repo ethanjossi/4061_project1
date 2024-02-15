@@ -3,7 +3,7 @@
 # Variables
 CC=gcc
 CFLAGS=-Wall -g
-N ?= 4
+N ?= 12
 SOURCE_FILE=template.c
 SOL_DIR=./solutions
 BINARIES=$(addprefix $(SOL_DIR)/sol_, $(shell seq 1 $(N)))

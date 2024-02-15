@@ -7,11 +7,7 @@
 #define S 10   // Define timeout for slow
 
 void infinite_loop() {
-<<<<<<< HEAD
-    sleep(L*2);    // Simulating a infinite loop
-=======
     while(1){};    // Simulating a infinite loop
->>>>>>> e49bb3e (update p1)
 }
 
 void slow_process() {
@@ -34,16 +30,10 @@ int main(int argc, char *argv[]) {
     seed += pi;
     srandom(seed);
   
-<<<<<<< HEAD
-    int mode = random() % 2 + 4;
-    printf("mode is: %d\n", mode); 
-=======
     int mode = random() % 6 + 1;
     pid_t pid = getpid(); // Get the current process ID
 
     sleep(1); 
-
->>>>>>> e49bb3e (update p1)
     switch (mode) {
         case 1:
             printf("Program: %s, PID: %d, Mode: 1 - Exiting with status 0 (Correct answer)\n", argv[0], pid);

@@ -27,7 +27,7 @@ void store_status(int **status, int temp_status, pid_t *pids, pid_t pid, int ip,
 
 int main(int argc, char *argv[]) {
     // Create submissions.txt
-    char *path = "solutions";
+    char *path = "test_solutions";
     char *file_name = "submissions.txt";
     write_filepath_to_submissions(path, file_name);
     
@@ -104,17 +104,17 @@ int main(int argc, char *argv[]) {
                     if (WIFEXITED(temp_status)) { // Process finished with no error
                         if (loop_iterations > S*20) {
                             store_status(status, SLOW, pids, finished_pid, ip, num_executables); // slow
-                            printf("Slow\n");
+                            // printf("Slow\n");
                         } else if (WEXITSTATUS(temp_status) == 0) {
                             store_status(status, CORRECT, pids, finished_pid, ip, num_executables); // correct
-                            printf("correct\n");
+                            // printf("correct\n");
                         } else {
                             store_status(status, INCORRECT, pids, finished_pid, ip, num_executables); // incorrect
-                            printf("Incorrect\n");
+                            // printf("Incorrect\n");
                         }
                     } else { // process finished with error - crashed
                         store_status(status, CRASH, pids, finished_pid, ip, num_executables); // Crashed
-                        printf("Crashed\n");
+                        // printf("Crashed\n");
                     }
                 }
                 usleep(50000);
@@ -134,6 +134,7 @@ int main(int argc, char *argv[]) {
                         status[i][ip] = INF_LOOP;
                     }
                 }
+                kill(pids[i], SIGKILL);
             }
         }
     }
