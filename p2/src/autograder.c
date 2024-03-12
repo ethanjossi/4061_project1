@@ -14,7 +14,7 @@ int total_params;         // Total number of parameters to test - (argc - 2)
 int *child_status;
 
 
-// TODO: Timeout handler for alarm signal
+// TODO (Change 3): Timeout handler for alarm signal - kill remaining running child processes
 void timeout_handler(int signum) {
 
 }
@@ -61,8 +61,6 @@ void execute_solution(char *executable_path, char *input, int batch_idx) {
             // TODO: Send input to child process via pipe
             
         #endif
-
-        // TODO (Change 3): Setup timer to determine if child process is stuck
         
 
         pids[batch_idx] = pid;
@@ -89,6 +87,9 @@ void monitor_and_evaluate_solutions(int tested, char *param, int param_idx) {
         int status;
         pid_t pid = waitpid(pids[j], &status, 0);
 
+        // TODO: What if waitpid is interrupted by a signal?
+        
+
         // TODO: Determine if the child process finished normally, segfaulted, or timed out
         int exit_status = WEXITSTATUS(status);
         int exited = WIFEXITED(status);
@@ -97,6 +98,9 @@ void monitor_and_evaluate_solutions(int tested, char *param, int param_idx) {
         
         // TODO: Also, update the results struct with the status of the child process
 
+        // NOTE: Make sure you are using the output/<executable>.<input> file to determine the status
+        //       of the child process, NOT the exit status like in Project 1.
+
 
         // Adding tested parameter to results struct
         results[tested - curr_batch_size + j].params_tested[param_idx] = atoi(param);
@@ -104,9 +108,6 @@ void monitor_and_evaluate_solutions(int tested, char *param, int param_idx) {
         // Mark the process as finished
         child_status[j] = -1;
     }
-
-    // TODO: Cancel the timer
-
 
     free(child_status);
 }
@@ -136,7 +137,7 @@ int main(int argc, char *argv[]) {
     }
 
     #ifdef REDIR
-        // TODO: Create the input/<input>.in files        
+        // TODO: Create the input/<input>.in files and write the parameters to them
         create_input_files(argv + 2, total_params);  // Implement this function (src/utils.c)
     #endif
     
@@ -152,18 +153,25 @@ int main(int argc, char *argv[]) {
             curr_batch_size = remaining < batch_size ? remaining : batch_size;
             pids = malloc(curr_batch_size * sizeof(pid_t));
 		
-            // Execute the programs in batch size chunks
+            // TODO: Execute the programs in batch size chunks
             for (int j = 0; j < curr_batch_size; j++) {
                 execute_solution(executable_paths[tested], argv[i], j);
 		        tested++;
             }
 
-            // Wait for the batch to finish and check results
+            // TODO (Change 3): Setup timer to determine if child process is stuck
+            start_timer(TIMEOUT_SECS, timeout_handler);  // Implement this function (src/utils.c)
+
+            // TODO: Wait for the batch to finish and check results
             monitor_and_evaluate_solutions(tested, argv[i], i - 2);
+
+            // TODO: Cancel the timer if all child processes have finished
+            if (child_status == NULL) {
+                cancel_timer();  // Implement this function (src/utils.c)
+            }
 
             // TODO Unlink all output files in current batch (output/<executable>.<input>)
             remove_output_files(results, tested, curr_batch_size, argv[i]);  // Implement this function (src/utils.c)
-            
 
             // Adjust the remaining count after the batch has finished
             remaining -= curr_batch_size;
@@ -196,4 +204,4 @@ int main(int argc, char *argv[]) {
     free(pids);
     
     return 0;
-}     
+}
