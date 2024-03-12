@@ -116,7 +116,7 @@ void create_input_files(char **argv_params, int num_parameters) {
             perror("There was an error creating input files");
             exit(EXIT_FAILURE);
         }
-        if (fwrite(input_num, sizeof(int), 1, f) == 0) {
+        if (fwrite(&input_num, sizeof(int), 1, f) == 0) {
             perror("There was an error writing when creating the input files");
         }
         if (fclose(f) != 0) {
@@ -145,7 +145,7 @@ void remove_output_files(autograder_results_t *results, int tested, int current_
     // Unlink all of the output/<executable>.<param> files in the current batch
     // The value of tested will be the last <executable>.<param> to remove
     for (int i = tested; i > tested-current_batch_size; i--) {
-        char *filename;
+        char filename[20];
         sprintf(filename, "output/%s.%d", results[i].exe_path, atoi(param));
         if (unlink(filename)) {
             perror("Error unlinking an output file");
@@ -221,34 +221,35 @@ void write_results_to_file(autograder_results_t *results, int num_executables, i
 // TODO: Implement this function
 double get_score(char *results_file, char *executable_name) {
     // calculate the line number needed for the executable
-    int start = strcspn(executable_name, "_");
-    // char exec_number = strcmp(executable_name, "_");
-    // int length = strlen(executable_name) - start;
-    // memcpy(exec_number, &executable_name[start], length);
-    int executable_number = atoi(&(executable_name[start]));
+    int executable_number = atoi(&(executable_name[4]));
+    // printf("Executable number:%d\n", executable_number);
     // open the file
-    FILE *file = fopen(executable_name, "r");
+    FILE *file = fopen(results_file, "r");
     if (!file) {
         perror("Failed to open file when reading score");
-        return;
+        exit(EXIT_FAILURE);
     }
     // calculate the line length to seek correctly by getting the first line, finding the length,
     // and then calculating the number of bytes needed to seek.
     char line[300];
     fgets(line, 300, file);
     int line_length = strlen(line);
-    int num_seek_bytes = (line_length+1)*executable_number;
+    // printf("Line length:%d\n", line_length);
+    int num_seek_bytes = (line_length)*(executable_number-1);
+    // printf("Seek_bytes:%d\n", num_seek_bytes);
     fseek(file, num_seek_bytes, SEEK_SET);
     // get that line
     fgets(line, 300, file);
+    // printf("%s\n", line);
     // use strstr to find the occurances and count them
     int correct_counts = 0;
     char *tmp = line;
-    while(tmp = strstr(tmp, "correct"))
+    while((tmp = strstr(tmp, "  correct")))
     {
         correct_counts++;
         tmp++;
     }
+    // printf("Correct counts:%d\n", correct_counts);
     // find total parameters tested
     // subtract 5 because for each line that's the length of the executable name, 18 is the
     // length of a parameter and result
