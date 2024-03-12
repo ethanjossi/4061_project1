@@ -1,5 +1,5 @@
 #include "utils.h"
-/*
+
 // Batch size is determined at runtime now
 pid_t *pids;
 
@@ -111,12 +111,8 @@ void monitor_and_evaluate_solutions(int tested, char *param, int param_idx) {
     free(child_status);
 }
 
-*/
 
 int main(int argc, char *argv[]) {
-    printf("test");
-    create_input_files(argv, 4);
-    /*
     if (argc < 3) {
         printf("Usage: %s <testdir> <p1> <p2> ... <pn>\n", argv[0]);
         return 1;
@@ -197,6 +193,5 @@ int main(int argc, char *argv[]) {
     free(executable_paths);
 
     free(pids);
-    */
     return 0;
 }     
