@@ -87,24 +87,70 @@ char **get_student_executables(char *solution_dir, int *num_executables) {
 
 // TODO: Implement this function
 int get_batch_size() {
-    return 8;
+    // Finding the B value
+    FILE *pipe = popen("cat /proc/cpuinfo | grep processor | wc -l", "r");
+    if (!pipe) {
+        perror("Fetching CPU core count failed: ");
+        exit(EXIT_FAILURE);
+    }
+    char cpu_count[3];
+    if (!fgets(cpu_count, 3, pipe)) {
+        perror("Error reading the cpu core count from command: ");
+    }
+    pclose(pipe);
+    int batch_size = atoi(cpu_count);
+    return batch_size;
 }
 
 
 // TODO: Implement this function
 void create_input_files(char **argv_params, int num_parameters) {
-
+    char filename[15];
+    // Create the files for every input parameter
+    // Start at i=2 cause first two argv parameters are not inputs
+    for (int i = 2; i < num_parameters + 2; i++) {
+        int input_num = atoi(argv_params[i]);
+        sprintf(filename, "input/%d.in", input_num);
+        FILE* f = fopen(filename, "w");
+        if (!f) {
+            perror("There was an error creating input files");
+            exit(EXIT_FAILURE);
+        }
+        if (fwrite(input_num, sizeof(int), 1, f) == 0) {
+            perror("There was an error writing when creating the input files");
+        }
+        if (fclose(f) != 0) {
+            perror("There was an error closing an input file");
+        }
+    }
 }
 
 // TODO: Implement this function
 void remove_input_files(char **argv_params, int num_parameters) {
-
+    char filename[15];
+    // remove every input parameter file
+    // Start at i=2 cause first two argv parameters are not inputs
+    for (int i = 2; i < num_parameters + 2; i++) {
+        int input_num = atoi(argv_params[i]);
+        sprintf(filename, "input/%d.in", input_num);
+        if (unlink(filename)) {
+            perror("Error unlinking an input file");
+        }
+    }
 }
 
 
 // TODO: Implement this function
 void remove_output_files(autograder_results_t *results, int tested, int current_batch_size, char *param) {
-
+    // Unlink all of the output/<executable>.<param> files in the current batch
+    // The value of tested will be the last <executable>.<param> to remove
+    for (int i = tested; i > tested-current_batch_size; i--) {
+        char *filename;
+        sprintf(filename, "output/%s.%d", results[i].exe_path, atoi(param));
+        if (unlink(filename)) {
+            perror("Error unlinking an output file");
+        }
+    }
 }
 
 
