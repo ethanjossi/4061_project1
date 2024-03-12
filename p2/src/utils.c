@@ -17,15 +17,6 @@ char *get_exe_name(char *path) {
 }
 
 
-int get_tag(char *executable_name) {
-    unsigned int seed = 0;
-    for (int i = 0; i < strlen(executable_name); i++) {
-        seed += (int)executable_name[i];
-    }
-    return seed;
-}
-
-
 char **get_student_executables(char *solution_dir, int *num_executables) {
     DIR *dir;
     struct dirent *entry;
@@ -95,6 +86,19 @@ int get_batch_size() {
 void create_input_files(char **argv_params, int num_parameters) {
 
 }
+
+
+// TODO: Implement this function
+void start_timer(int seconds, void (*timeout_handler)(int)) {
+
+}
+
+
+// TODO: Implement this function
+void cancel_timer() {
+
+}
+
 
 // TODO: Implement this function
 void remove_input_files(char **argv_params, int num_parameters) {
