@@ -220,7 +220,41 @@ void write_results_to_file(autograder_results_t *results, int num_executables, i
 
 // TODO: Implement this function
 double get_score(char *results_file, char *executable_name) {
-    return 1.0;
+    // calculate the line number needed for the executable
+    int start = strcspn(executable_name, "_");
+    // char exec_number = strcmp(executable_name, "_");
+    // int length = strlen(executable_name) - start;
+    // memcpy(exec_number, &executable_name[start], length);
+    int executable_number = atoi(&(executable_name[start]));
+    // open the file
+    FILE *file = fopen(executable_name, "r");
+    if (!file) {
+        perror("Failed to open file when reading score");
+        return;
+    }
+    // calculate the line length to seek correctly by getting the first line, finding the length,
+    // and then calculating the number of bytes needed to seek.
+    char line[300];
+    fgets(line, 300, file);
+    int line_length = strlen(line);
+    int num_seek_bytes = (line_length+1)*executable_number;
+    fseek(file, num_seek_bytes, SEEK_SET);
+    // get that line
+    fgets(line, 300, file);
+    // use strstr to find the occurances and count them
+    int correct_counts = 0;
+    char *tmp = line;
+    while(tmp = strstr(tmp, "correct"))
+    {
+        correct_counts++;
+        tmp++;
+    }
+    // find total parameters tested
+    // subtract 5 because for each line that's the length of the executable name, 18 is the
+    // length of a parameter and result
+    int total_parameters = (strlen(line) - 5)/18;
+    // calculate score
+    return ((double)correct_counts)/total_parameters;
 }
 
 
