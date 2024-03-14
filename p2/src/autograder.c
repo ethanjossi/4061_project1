@@ -78,6 +78,7 @@ void execute_solution(char *executable_path, char *input, int batch_idx) {
 // Wait for the batch to finish and check results
 void monitor_and_evaluate_solutions(int tested, char *param, int param_idx) {
     // Keep track of finished processes for alarm handler
+    // Initialize all child_status's as running (1)
     child_status = malloc(curr_batch_size * sizeof(int));
     for (int j = 0; j < curr_batch_size; j++) {
         child_status[j] = 1;
@@ -93,10 +94,20 @@ void monitor_and_evaluate_solutions(int tested, char *param, int param_idx) {
         int exit_status = WEXITSTATUS(status);
         int exited = WIFEXITED(status);
         int signaled = WIFSIGNALED(status);
-        
+        if (exited) {
+            if (exit_status) {
+                status = CORRECT;
+            } else {
+                status = INCORRECT;
+            }
+        } else if (signaled) {
+            status = SEGFAULT;
+        } else {
+            status = STUCK_OR_INFINITE;
+        }
         
         // TODO: Also, update the results struct with the status of the child process
-
+        results[tested - curr_batch_size + j].status[param_idx] = status;
 
         // Adding tested parameter to results struct
         results[tested - curr_batch_size + j].params_tested[param_idx] = atoi(param);
@@ -106,7 +117,7 @@ void monitor_and_evaluate_solutions(int tested, char *param, int param_idx) {
     }
 
     // TODO: Cancel the timer
-
+    // Just block signals here potentially? - Ethan
 
     free(child_status);
 }
