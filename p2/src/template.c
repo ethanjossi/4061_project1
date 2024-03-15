@@ -10,24 +10,41 @@ void infinite_loop() {
 
 
 int main(int argc, char *argv[]) {
+    #ifndef REDIR
+        if (argc < 2) {
+            // Usage for  EXEC:  argv[0] <param>    # Input is just param
+            // Usage for  PIPE:  argv[0] <pipefd>   # Input is read end pipe fd
+            // Usage for REDIR:  argv[0]            # No param needed, read from stdin
+            printf("Usage: %s <parameter | pipefd>\n", argv[0]);
+            return 1;
+        }
+    #endif
 
-    if (argc < 2) {
-
-        printf("Usage: %s <mode>\n", argv[0]);
-
-        return 1;
-    }
     unsigned int seed = 0;
+
     for (int i = 0; argv[0][i] != '\0'; i++) {
-
         seed += (unsigned char)argv[0][i]; 
-
     }
-    unsigned int pi = atoi(argv[1]);    
-    seed += pi;
+
+    unsigned int param = 0;
+
+    // TODO: Get input param from the different sources
+    #ifdef EXEC
+        
+
+    #elif REDIR
+       
+        
+    #elif PIPE
+        
+
+    #endif
+
+    seed += param;
     srandom(seed);
-    int mode = random() % 5 + 1;  // Adjusted to reflect the new range of modes
-    pid_t pid = getpid(); // Get the current process ID
+  
+    int mode = random() % 5 + 1;
+    pid_t pid = getpid(); 
 
     sleep(1); 
 
