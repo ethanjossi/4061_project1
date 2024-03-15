@@ -74,8 +74,9 @@ void execute_solution(char *executable_path, char *input, int batch_idx) {
             if (dup2(input_fd, STDIN_FILENO) < 0) {
                 perror("Error redirecting STDIN");
                 close(input_fd);
-                 exit(1);
+                exit(1);
             }
+            execl(executable_path, executable_name, (char *)NULL);
             close(input_fd);
 
         #elif PIPE
@@ -83,7 +84,7 @@ void execute_solution(char *executable_path, char *input, int batch_idx) {
             // TODO: Pass read end of pipe to child process
             close(fd[1]);
             
-            execl(executable_path, executable_name, fd[0], 
+            execl(executable_path, executable_name, fd[0],  (char *)NULL);
 
 
 
