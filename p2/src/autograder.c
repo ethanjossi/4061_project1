@@ -24,6 +24,8 @@ void timeout_handler(int signum) {
 void execute_solution(char *executable_path, char *input, int batch_idx) {
     #ifdef PIPE
         // TODO: Setup pipe
+        int fd[2];
+        pipe(fd);
 
     #endif
     
@@ -34,20 +36,56 @@ void execute_solution(char *executable_path, char *input, int batch_idx) {
         char *executable_name = get_exe_name(executable_path);
 
         // TODO (Change 1): Redirect STDOUT to output/<executable>.<input> file
+        char output_filename[256];
+        snprintf(output_filename, sizeof(output_filename), "output/%s.%s", executable_name, input);
+        int file_descriptor = open(output_filename, O_WRONLY | O_CREAT | O_TRUNC, 0666);// check parameters
+        if (file_descriptor < 0) {
+            perror("Error opening output file");
+             exit(EXIT_FAILURE);
+        }
+
+        if (dup2(file_descriptor, STDOUT_FILENO) < 0) {
+            perror("Error redirecting STDOUT");
+            close(file_descriptor);
+            exit(EXIT_FAILURE);
+        }
+        close(file_descriptor);
 
 
         // TODO (Change 2): Handle different cases for input source
         #ifdef EXEC
 
+        if (execl(executable_path, executable_name, input, (char *)NULL) == -1){
+            perror("There was an error running one of the executables.");
+            exit(EXIT_FAILURE);
+        }
 
         #elif REDIR
             
             // TODO: Redirect STDIN to input/<input>.in file
-            
+            char input_filename[256];
+            snprintf(input_filename, sizeof(input_filename), "input/%s.in", input);
+            int input_fd = open(input_filename, O_RDONLY); // CHECK PARAMETERS
+            if (input_fd < 0) {
+                perror("Error opening input file");
+                 exit(1);
+            }
+
+            if (dup2(input_fd, STDIN_FILENO) < 0) {
+                perror("Error redirecting STDIN");
+                close(input_fd);
+                 exit(1);
+            }
+            close(input_fd);
 
         #elif PIPE
             
             // TODO: Pass read end of pipe to child process
+            close(fd[1]);
+            
+            execl(executable_path, executable_name, fd[0], 
+
+
 
         #endif
 
@@ -59,7 +97,8 @@ void execute_solution(char *executable_path, char *input, int batch_idx) {
     else if (pid > 0) {
         #ifdef PIPE
             // TODO: Send input to child process via pipe
-            
+            close(fd[0]);
+            write(fd[1], input, sizeof(input));
         #endif
 
         // TODO (Change 3): Setup timer to determine if child process is stuck
