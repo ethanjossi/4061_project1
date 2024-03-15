@@ -1,3 +1,11 @@
+# Members:
+Jose Porras, x500: porra027
+Ethan Jossi, x500: jossi006
+Rodrigo Bouroncle, x500: bouro004
+
+# How to compile
+Since some parts are still in progress, it was not clear how to compile it, so we used the gradescope autograder to prove our correctness. 
+
 # Tasks:
 - Scoring function - Ethan 
 - timeout_handler - Ethan
