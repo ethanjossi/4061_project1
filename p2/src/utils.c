@@ -107,8 +107,7 @@ int get_batch_size() {
 void create_input_files(char **argv_params, int num_parameters) {
     char filename[15];
     // Create the files for every input parameter
-    // Start at i=2 cause first two argv parameters are not inputs
-    for (int i = 2; i < num_parameters + 2; i++) {
+    for (int i = 0; i < num_parameters; i++) {
         int input_num = atoi(argv_params[i]);
         sprintf(filename, "input/%d.in", input_num);
         FILE* f = fopen(filename, "w");
@@ -130,7 +129,7 @@ void remove_input_files(char **argv_params, int num_parameters) {
     char filename[15];
     // remove every input parameter file
     // Start at i=2 cause first two argv parameters are not inputs
-    for (int i = 2; i < num_parameters + 2; i++) {
+    for (int i = 0; i < num_parameters; i++) {
         int input_num = atoi(argv_params[i]);
         sprintf(filename, "input/%d.in", input_num);
         if (unlink(filename)) {

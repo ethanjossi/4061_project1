@@ -5,3 +5,5 @@ p2/lib/
 p2/autograder
 p2/autograder.dSYM/
 p2/solutions/
+input/
+output/
