@@ -34,8 +34,8 @@ void launch_worker(int msqid, int pairs_per_worker, int worker_id) {
         // TODO: Send the total number of pairs to worker via message queue (mtype = worker_id)
         char pairs_per_worker_str[MESSAGE_SIZE];
         sprintf(pairs_per_worker_str, "%d", pairs_per_worker);
-        msgbuf_t m = {worker_id, pairs_per_worker_str};
-        msgsnd (msqid, (void *) &m, MESSAGE_SIZE, 0);
+        msgbuf_t m = {worker_id, &pairs_per_worker_str};
+        msgsnd(msqid, (void *) &m, MESSAGE_SIZE, 0);
         // Store the worker's pid for monitoring
         workers[worker_id - 1] = pid;
     }
@@ -110,7 +110,7 @@ void wait_for_workers(int msqid, int pairs_to_test, char **argv_params) {
             while (1) {
                 //ASK TA
                 //receive msg ASK TA
-                msgrcv(msqid, (void *)&msg, sizeof(msg), worker_id, 0);
+                msgrcv(msqid, (void *)&msg, sizeof(msg), i, 0); //msgrcv(msqid, (void *)&msg, sizeof(msg), worker_id, 0);
                 if (strcmp(msg, "DONE")) {
                     worker_done[i] = 1;
                     received++;
@@ -120,7 +120,7 @@ void wait_for_workers(int msqid, int pairs_to_test, char **argv_params) {
                 }
             }
                 
-            }
+            
         }
 
     }
@@ -160,7 +160,7 @@ int main(int argc, char *argv[]) {
 
     // TODO: Create a message queue
     int msqid;
-    msqid = msgget(key, 0666 | IPC_CREATE);
+    msqid = msgget(key, 0666 | IPC_CREAT);
 
     int num_pairs_to_test = num_executables * total_params;
     
@@ -177,14 +177,13 @@ int main(int argc, char *argv[]) {
     int sent = 0;
     for (int i = 0; i < total_params; i++) {
         for (int j = 0; j < num_executables; j++) {
-            msgbuf_t msg;
-            long worker_id = sent % num_workers + 1;
             
+            long worker_id = sent % num_workers + 1;
             // TODO: Send (executable, parameter) pair to worker via message queue (mtype = worker_id)
             char task[30];
             sprintf(task, "%s %s", executable_paths[j], argv[i+2]);
-            msg = {worker_id, task};
-            msgsend(msqid, (void *)&msg, MESSAGE_SIZE, 0);
+            msgbuf_t msg = {worker_id, task};
+            msgsnd(msqid, (void *)&msg, MESSAGE_SIZE, 0);
             sent++;
         }
     }
