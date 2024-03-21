@@ -34,8 +34,7 @@ void launch_worker(int msqid, int pairs_per_worker, int worker_id) {
         // TODO: Send the total number of pairs to worker via message queue (mtype = worker_id)
         char pairs_per_worker_str[MESSAGE_SIZE];
         sprintf(pairs_per_worker_str, "%d", pairs_per_worker);
-        msgbuf_t m = {worker_id, &pairs_per_worker_str};
-        msgsnd(msqid, (void *) &m, MESSAGE_SIZE, 0);
+
         // Store the worker's pid for monitoring
         workers[worker_id - 1] = pid;
     }
