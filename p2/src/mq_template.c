@@ -24,14 +24,18 @@ int main(int argc, char *argv[]) {
     }
 
     // TODO: Read input params from message queue until END message is received
-
+    // format for arguments is msqid, worker_id
     while (1) {
 
-        // Read from message queue
-
-
+        // Read from message queue, break the loop if message is "END";
+        char msgtxt[MESSAGE_SIZE];
+        msgrcv(argv[1], (void *)&msgtxt, MESSAGE_SIZE, argv[2], 0);
+        if (strcmp(msgtxt, "END") == 0) {
+            break;
+        }
 
         int param = 0;  // TODO: Get this value from the message queue
+        
 
         seed += param;
         srandom(seed);
