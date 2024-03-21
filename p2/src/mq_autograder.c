@@ -127,6 +127,7 @@ int main(int argc, char *argv[]) {
 
     // TODO: Create a message queue
     int msqid;
+    msqid = msgget(key, 0666 | IPC_CREATE);
 
     int num_pairs_to_test = num_executables * total_params;
     
@@ -147,7 +148,10 @@ int main(int argc, char *argv[]) {
             long worker_id = sent % num_workers + 1;
             
             // TODO: Send (executable, parameter) pair to worker via message queue (mtype = worker_id)
-
+            char task[30];
+            sprintf(task, "%s %s", executable_paths[j], argv[i+2]);
+            msg = {worker_id, task};
+            msgsend(msqid, (void *)&msg, MESSAGE_SIZE, 0);
             sent++;
         }
     }
@@ -173,7 +177,7 @@ int main(int argc, char *argv[]) {
     write_scores_to_file(results, num_executables, "results.txt");
 
     // TODO: Remove the message queue
-
+    msgctl(msqid, IPC_RMID, 0);
 
     // Free the results struct and its fields
     for (int i = 0; i < num_executables; i++) {
