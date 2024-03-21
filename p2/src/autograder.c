@@ -148,11 +148,9 @@ void monitor_and_evaluate_solutions(int tested, char *param, int param_idx) {
         }
         
         // TODO: Also, update the results struct with the status of the child process
-        results[tested - curr_batch_size + j].status[param_idx] = status;
-
         // NOTE: Make sure you are using the output/<executable>.<input> file to determine the status
         //       of the child process, NOT the exit status like in Project 1.
-
+        results[tested - curr_batch_size + j].status[param_idx] = status;
 
         // Adding tested parameter to results struct
         results[tested - curr_batch_size + j].params_tested[param_idx] = atoi(param);

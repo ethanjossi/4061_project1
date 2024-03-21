@@ -118,13 +118,26 @@ void create_input_files(char **argv_params, int num_parameters) {
 
 // TODO: Implement this function
 void start_timer(int seconds, void (*timeout_handler)(int)) {
-
+    // Set up the sigaction
+    struct sigaction sa;
+    sa.sa_handler = timeout_handler;
+    sigaction(SIGALRM, &sa, NULL);
+    // Set up the timer
+    struct itimerval interval;
+    interval.it_interval.tv_sec = seconds;
+    interval.it_interval.tv_usec = 0;
+    if (setitimer(ITIMER_REAL, &interval, NULL) == -1) {
+        perror("Timer set fail");
+    }
 }
 
 
 // TODO: Implement this function
 void cancel_timer() {
-
+    sigset_t block_mask;
+    sigemptyset(&block_mask);
+    sigaddset(&block_mask, SIGALRM);
+    
 }
 
 
