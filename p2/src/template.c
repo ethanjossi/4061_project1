@@ -30,12 +30,16 @@ int main(int argc, char *argv[]) {
 
     // TODO: Get input param from the different sources
     #ifdef EXEC
+
+        param = atoi(argv[1]);
         
 
     #elif REDIR
+        param = atoi(argv[1]);
        
         
     #elif PIPE
+        param = atoi(argv[1]);
         
 
     #endif
@@ -53,18 +57,18 @@ int main(int argc, char *argv[]) {
 
             printf("Program: %s, PID: %d, Mode: 1 - Output: Correct answer\n", argv[0], pid);
 
-            printf("0\n"); // Output the answer to STDOUT
+            printf("0\n");
 
             break;
 
         case 2:
 
             printf("Program: %s, PID: %d, Mode: 2 - Output: Incorrect answer\n", argv[0], pid);
-            printf("1\n"); // Output the answer to STDOUT
+            printf("1\n");
             break;
         case 3:
             printf("Program: %s, PID: %d, Mode: 3 - Triggering a segmentation fault\n", argv[0], pid);
-            raise(SIGSEGV);  // Trigger a segmentation fault
+            raise(SIGSEGV);
             break;
         case 4:
             printf("Program: %s, PID: %d, Mode: 4 - Entering an infinite loop\n", argv[0], pid);
@@ -73,14 +77,14 @@ int main(int argc, char *argv[]) {
             break;
         case 5:
             printf("Program: %s, PID: %d, Mode: 5 - Simulating being stuck/blocked\n", argv[0], pid);
-            getchar(); // Simulate being stuck/blocked
+            getchar();
             break;
         default:
             break;
     }
 
 
-    return 0; // Ensure the program always has a clean exit point
+    return 0;
 
 }
 
