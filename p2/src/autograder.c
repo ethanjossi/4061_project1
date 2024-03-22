@@ -155,6 +155,10 @@ void monitor_and_evaluate_solutions(int tested, char *param, int param_idx) { //
         if (exited /* && !signaled */) {
             // open output file and get the parameter
             int result; 
+            // char output_filename[100];
+            // sprintf(output_filename, "output/%s", get_exe_name(results[tested-curr_batch_size+j].exe_path));
+            // fprintf(stderr, "filename: %s", output_filename);
+            // FILE *fp = fopen(output_filename, "r");
             FILE *fp = fopen(results[tested-curr_batch_size+j].exe_path, "r");
             fscanf(fp, "%d", &result);
             fclose(fp);
