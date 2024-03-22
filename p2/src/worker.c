@@ -164,27 +164,47 @@ int main(int argc, char **argv) {
 
     // TODO: Receive initial message from autograder specifying the number of (executable, parameter) 
     // pairs that the worker will test (should just be an integer in the message body). (mtype = worker_id)
+    msgbuf_t msg;
+    msgrcv(msqid, &msg, sizeof(msg.mtype), worker_id, IPC_NOWAIT);
 
     // TODO: Parse message and set up pairs_t array
     int pairs_to_test;
+    pairs_to_test = atoi(msg.mtext);
+    pairs_t pairs = malloc(sizeof(pairs_t) * pairs_to_test);
+    for (int i = 0; i < pairs_to_test; i++) { // Malloc for every executable name
+        pairs.executable_path = malloc(MESSAGE_SIZE*sizeof(char));
+    }
 
     // TODO: Receive (executable, parameter) pairs from autograder and store them in pairs_t array.
     //       Messages will have the format ("%s %d", executable_path, parameter). (mtype = worker_id)
+    for (int i = 0; i < pairs_to_test; i++) {
+        msgrcv(msqid, &msg, sizeof(msg.mtype), worker_id, 0);
+        sscanf(msg.mtext, "%s %d", pairs[i].executable_path, &pairs[i].parameter);
+    }
 
     // TODO: Send ACK message to mq_autograder after all pairs received (mtype = BROADCAST_MTYPE)
-    for (int i = 0; i < curr_batch_size; i++) {
-        msgbuf_t m = {BROADCAST_MTYPE, "ACK"};
-        msgsnd(msqid, (void *)&m, BROADCAST_MTYPE, 0); // msg type
+    if (msgsnd(msqid, &msg, sizeof(msg.mtext), 0) == -1) {
+        perror("Error sending ACK signal to mq_autograder");
     }
 
     // TODO: Wait for SYNACK from autograder to start testing (mtype = BROADCAST_MTYPE).
     //       Be careful to account for the possibility of receiving ACK messages just sent.
-    msgbuf_t m;
-    for (int i = 0; i < curr_batch_size; i++) {
-        msgrcv(msqid, (void *)&m, sizeof(m), BROADCAST_MTYPE, 0); // msg type
-        if (strcmp(m.mtext,"SYNACK") !=0){
-            printf("Autograder did not send SYNACK signal\n");
-            exit(EXIT_FAILURE);
+    while (1) {
+        msgbuf_t synack_msg;
+        if (msgrcv(msqid, &synack_msg, sizeof(synack_msg.mtype), BROADCAST_MTYPE, 0) == -1) {
+            perror("Error receiving SYNACK signal from mq_autograder");
+            break;
+        } 
+        else {
+            if (strcmp(synack_msg.mtext, "SYNACK") == 0) {
+                printf("Received SYNACK from Autograder.\n");
+                break; // Exit the loop once SYNACK is received
+            }
+            else if ((strcmp(synack_msg.mtext, "ACK") == 0)){
+                if(msgsnd(msqid, &synack_msg, sizeof(synack_msg.mtype), 0) == -1){
+                    perror("msg send failed");
+                }
+            }
         }
     }
 

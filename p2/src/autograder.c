@@ -144,7 +144,9 @@ void monitor_and_evaluate_solutions(int tested, char *param, int param_idx) { //
         pid_t pid = waitpid(pids[j], &status, 0);
 
         // TODO: What if waitpid is interrupted by a signal?
-        
+        while (errno == EINTR) {
+            pid = waitpid(pids[j], &status, 0);
+        }
 
         // TODO: Determine if the child process finished normally, segfaulted, or timed out
         int exit_status = WEXITSTATUS(status);

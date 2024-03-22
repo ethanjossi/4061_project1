@@ -259,15 +259,15 @@ double get_score(char *results_file, char *executable_name) {
     }
     // calculate the line length to seek correctly by getting the first line, finding the length,
     // and then calculating the number of bytes needed to seek.
-    char line[300];
-    fgets(line, 300, file);
+    char line[RESULTSTXT_LINE_LENGTH];
+    fgets(line, RESULTSTXT_LINE_LENGTH, file);
     int line_length = strlen(line);
     // printf("Line length:%d\n", line_length);
     int num_seek_bytes = (line_length)*(executable_number-1);
     // printf("Seek_bytes:%d\n", num_seek_bytes);
     fseek(file, num_seek_bytes, SEEK_SET);
     // get that line
-    fgets(line, 300, file);
+    fgets(line, RESULTSTXT_LINE_LENGTH, file);
     // printf("%s\n", line);
     // use strstr to find the occurances and count them
     int correct_counts = 0;

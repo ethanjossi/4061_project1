@@ -18,7 +18,7 @@
 #include <sys/ipc.h>
 #include <sys/msg.h>
 
-
+#define RESULTSTXT_LINE_LENGTH 500
 #define TIMEOUT_SECS 10    // Timeout threshold for stuck/infinite loop
 
 /************************* ONLY FOR MESSAGE QUEUES *************************/

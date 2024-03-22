@@ -55,13 +55,13 @@ void launch_worker(int msqid, int pairs_per_worker, int worker_id) {
 void receive_ack_from_workers(int msqid, int num_workers) {
     msgbuf_t m;
     for (int i = 0; i < num_workers; i++) {
-        msgrcv(msqid, (void *)&m, sizeof(m), BROADCAST_MTYPE, 0); // msg type
-        if (strcmp(m.mtext,"ACK") !=0){
-            printf("A worker did not send ACK signal\n");
-            exit(EXIT_FAILURE);
+        msgrcv(msqid, &m, sizeof(m), BROADCAST_MTYPE, 0); // msg type
+        if (strcmp(m.mtext,"ACK") ==0){
+            continue;
+        } else {
+            fprintf(stderr, "Received unexpected message from worker message: %s", m.mtext);
         }
     }
-    
 }
 
 
@@ -69,7 +69,7 @@ void receive_ack_from_workers(int msqid, int num_workers) {
 void send_synack_to_workers(int msqid, int num_workers) {
     for (int i = 0; i < num_workers; i++) {
         msgbuf_t m = {BROADCAST_MTYPE, "SYNACK"};
-        msgsnd(msqid, (void *)&m, ROADCAST_MTYPE, 0); // msg type
+        msgsnd(msqid, &m, ROADCAST_MTYPE, 0); // msg type
     }
 }
 
