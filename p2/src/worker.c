@@ -189,21 +189,19 @@ int main(int argc, char **argv) {
 
     // TODO: Wait for SYNACK from autograder to start testing (mtype = BROADCAST_MTYPE).
     //       Be careful to account for the possibility of receiving ACK messages just sent.
+    msgbuf_t synack_msg;
     while (1) {
-        msgbuf_t synack_msg;
         if (msgrcv(msqid, &synack_msg, sizeof(synack_msg.mtype), BROADCAST_MTYPE, 0) == -1) {
             perror("Error receiving SYNACK signal from mq_autograder");
             break;
         } 
         else {
             if (strcmp(synack_msg.mtext, "SYNACK") == 0) {
-                printf("Received SYNACK from Autograder.\n");
-                break; // Exit the loop once SYNACK is received
+                break; // We recieved exit, so break
             }
+            // Received our own "ACK", so we need to send it back
             else if ((strcmp(synack_msg.mtext, "ACK") == 0)){
-                if(msgsnd(msqid, &synack_msg, sizeof(synack_msg.mtype), 0) == -1){
-                    perror("msg send failed");
-                }
+                msgsnd(msqid, &synack_msg, sizeof(synack_msg.mtype), 0)
             }
         }
     }
