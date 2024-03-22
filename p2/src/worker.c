@@ -23,7 +23,13 @@ long worker_id;        // Used for sending/receiving messages from the message q
 
 // TODO: Timeout handler for alarm signal - should be the same as the one in autograder.c
 void timeout_handler(int signum) {
-
+    if (child_status != NULL){
+        for(int  i = 0 ; i< curr_batch_size;i++){
+            if (child_status[i] == 1) {
+                kill(pids[i], SIGKILL);
+            }
+        }
+    }
 }
 
 
@@ -38,8 +44,26 @@ void execute_solution(char *executable_path, int param, int batch_idx) {
 
         // TODO: Redirect STDOUT to output/<executable>.<input> file
 
+        char output_filename[256];
+        sprintf(output_filename, "output/%s.%d", executable_name, param);
+        int file_descriptor = open(output_filename, O_WRONLY | O_CREAT | O_TRUNC, 0666);// check parameters
+        if (file_descriptor < 0) {
+            perror("Error opening output file");
+            exit(EXIT_FAILURE);
+        }
+        if (dup2(file_descriptor, STDOUT_FILENO) < 0) {
+            perror("Error redirecting STDOUT");
+            close(file_descriptor);
+            exit(EXIT_FAILURE);
+        }
+        close(file_descriptor);
         // TODO: Input to child program can be handled as in the EXEC case (see template.c)
-        
+        char input[256];
+        sprintf(input, "%d", param);
+        if (execl(executable_path, executable_name, input, (char *)NULL) == -1){
+            perror("There was an error running one of the executables.");
+            exit(EXIT_FAILURE);
+        }
         perror("Failed to execute program in worker");
         exit(1);
     }
@@ -83,7 +107,19 @@ void monitor_and_evaluate_solutions(int finished) {
         //       the status field of the pairs_t struct (e.g. CORRECT, INCORRECT, SEGFAULT, etc.)
         //       This should be the same as the evaluation in autograder.c, just updating `pairs` 
         //       instead of `results`.
+        if (signaled) {
+            status = SEGFAULT;
+        } else if (exited) {
+            if (exit_status) {
+                status = CORRECT;
+            } else {
+                status = INCORRECT;
+            }
+        } else {
+            status = STUCK_OR_INFINITE;
+        }
 
+        pairs[finished + j].executable_path = status;
 
         // Mark the process as finished
         child_status[j] = -1;
@@ -96,13 +132,24 @@ void monitor_and_evaluate_solutions(int finished) {
 // Send results for the current batch back to the autograder
 void send_results(int msqid, long mtype, int finished) {
     // Format of message should be ("%s %d %d", executable_path, parameter, status)
-
+    for (int i; i < curr_batch_size; i++){
+        msgbuf_t m;
+        m.mtype = mtype;
+        sprintf(m.mtext, "%s %d %d", pairs[i].executable_path, pairs[i].parameter, pairs[i].status);
+        msgsnd(msqid, (void *)&m, sizeof(m),0);
+    }
+   ;
 }
 
 
 // Send DONE message to autograder to indicate that the worker has finished testing
 void send_done_msg(int msqid, long mtype) {
-
+    for (int i; i < curr_batch_size; i++){
+        msgbuf_t m;
+        m.mtype = mtype;
+        sprintf(m.mtext, "DONE");
+        msgsnd(msqid, (void *)&m, sizeof(m),0);
+    }
 }
 
 
@@ -125,6 +172,10 @@ int main(int argc, char **argv) {
     //       Messages will have the format ("%s %d", executable_path, parameter). (mtype = worker_id)
 
     // TODO: Send ACK message to mq_autograder after all pairs received (mtype = BROADCAST_MTYPE)
+    for (int i = 0; i < num_workers; i++) {
+        msgbuf_t m = {BROADCAST_MTYPE, "SYNACK"};
+        msgsnd(msqid, (void *)&m, ROADCAST_MTYPE, 0); // msg type
+    }
 
     // TODO: Wait for SYNACK from autograder to start testing (mtype = BROADCAST_MTYPE).
     //       Be careful to account for the possibility of receiving ACK messages just sent.
