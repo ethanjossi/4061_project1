@@ -121,10 +121,14 @@ void start_timer(int seconds, void (*timeout_handler)(int)) {
     // Set up the sigaction
     struct sigaction sa;
     sa.sa_handler = timeout_handler;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
     sigaction(SIGALRM, &sa, NULL);
     // Set up the timer
     struct itimerval interval;
-    interval.it_interval.tv_sec = seconds;
+    interval.it_value.tv_sec = seconds;
+    interval.it_value.tv_usec = 0;
+    interval.it_interval.tv_sec = 0;
     interval.it_interval.tv_usec = 0;
     if (setitimer(ITIMER_REAL, &interval, NULL) == -1) {
         perror("Timer set fail");
@@ -134,24 +138,31 @@ void start_timer(int seconds, void (*timeout_handler)(int)) {
 
 // TODO: Implement this function
 void cancel_timer() {
-    sigset_t block_mask;
-    sigemptyset(&block_mask);
-    sigaddset(&block_mask, SIGALRM);
+    struct itimerval interval;
+    interval.it_value.tv_sec = 0;
+    interval.it_value.tv_usec = 0;
+    interval.it_interval.tv_sec = 0;
+    interval.it_interval.tv_usec = 0;
+    if (setitimer(ITIMER_REAL, &interval, NULL) == -1) {
+        perror("Timer set fail");
+    }
     
 }
 
 
 // TODO: Implement this function
 void remove_input_files(char **argv_params, int num_parameters) {
-    char filename[15];
+   // char filename[15];
     // remove every input parameter file
     // Start at i=2 cause first two argv parameters are not inputs
     for (int i = 0; i < num_parameters; i++) {
+        char filename[1028];
         int input_num = atoi(argv_params[i]);
         sprintf(filename, "input/%d.in", input_num);
-        if (unlink(filename)) {
+        if (unlink(filename) == -1) {
             perror("Error unlinking an input file");
         }
+        memset(filename,"", 1028);
     }
 }
 
@@ -160,10 +171,10 @@ void remove_input_files(char **argv_params, int num_parameters) {
 void remove_output_files(autograder_results_t *results, int tested, int current_batch_size, char *param) {
     // Unlink all of the output/<executable>.<param> files in the current batch
     // The value of tested will be the last <executable>.<param> to remove
-    for (int i = tested; i > tested-current_batch_size; i--) {
-        char filename[20];
-        sprintf(filename, "output/%s.%d", results[i].exe_path, atoi(param));
-        if (unlink(filename)) {
+    for (int i = 0; i <current_batch_size; i++) {
+        char filename[256];
+        sprintf(filename, "output/%s.%s", results[tested-current_batch_size+i].exe_path, param);
+        if (unlink(filename) == -1) {
             perror("Error unlinking an output file");
         }
     }
