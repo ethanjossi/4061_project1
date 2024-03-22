@@ -248,8 +248,8 @@ void write_results_to_file(autograder_results_t *results, int num_executables, i
 // TODO: Implement this function
 double get_score(char *results_file, char *executable_name) {
     // calculate the line number needed for the executable
-    int executable_number = atoi(&(executable_name[4]));
-    // printf("Executable number:%d\n", executable_number);
+    int executable_number = atoi(&(get_exe_name(executable_name)[4]));
+    printf("Name:%s, Number:%d\n", executable_name, executable_number);
     // open the file
     FILE *file = fopen(results_file, "r");
     if (!file) {
@@ -267,7 +267,7 @@ double get_score(char *results_file, char *executable_name) {
     fseek(file, num_seek_bytes, SEEK_SET);
     // get that line
     fgets(line, RESULTSTXT_LINE_LENGTH, file);
-    // printf("%s\n", line);
+    printf("%s\n", line);
     // use strstr to find the occurances and count them
     int correct_counts = 0;
     char *tmp = line;
