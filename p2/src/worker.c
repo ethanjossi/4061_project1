@@ -172,14 +172,21 @@ int main(int argc, char **argv) {
     //       Messages will have the format ("%s %d", executable_path, parameter). (mtype = worker_id)
 
     // TODO: Send ACK message to mq_autograder after all pairs received (mtype = BROADCAST_MTYPE)
-    for (int i = 0; i < num_workers; i++) {
-        msgbuf_t m = {BROADCAST_MTYPE, "SYNACK"};
-        msgsnd(msqid, (void *)&m, ROADCAST_MTYPE, 0); // msg type
+    for (int i = 0; i < curr_batch_size; i++) {
+        msgbuf_t m = {BROADCAST_MTYPE, "ACK"};
+        msgsnd(msqid, (void *)&m, BROADCAST_MTYPE, 0); // msg type
     }
 
     // TODO: Wait for SYNACK from autograder to start testing (mtype = BROADCAST_MTYPE).
     //       Be careful to account for the possibility of receiving ACK messages just sent.
-    
+    msgbuf_t m;
+    for (int i = 0; i < curr_batch_size; i++) {
+        msgrcv(msqid, (void *)&m, sizeof(m), BROADCAST_MTYPE, 0); // msg type
+        if (strcmp(m.mtext,"SYNACK") !=0){
+            printf("Autograder did not send SYNACK signal\n");
+            exit(EXIT_FAILURE);
+        }
+    }
 
     // Run the pairs in batches of 8 and send results back to autograder
     for (int i = 0; i < pairs_to_test; i+= PAIRS_BATCH_SIZE) {
