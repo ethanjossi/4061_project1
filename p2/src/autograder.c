@@ -54,7 +54,7 @@ void execute_solution(char *executable_path, char *input, int batch_idx) {
 
         // TODO (Change 2): Handle different cases for input source
         #ifdef EXEC
-
+        printf("Before EXEC exec");
         if (execl(executable_path, executable_name, input, (char *)NULL) == -1){
             perror("There was an error running one of the executables.");
             exit(EXIT_FAILURE);
@@ -76,6 +76,7 @@ void execute_solution(char *executable_path, char *input, int batch_idx) {
                 close(input_fd);
                 exit(1);
             }
+            printf("Before REDIR exec");
             execl(executable_path, executable_name, (char *)NULL);
             close(input_fd);
 
@@ -83,11 +84,8 @@ void execute_solution(char *executable_path, char *input, int batch_idx) {
             
             // TODO: Pass read end of pipe to child process
             close(fd[1]);
-            
+            printf("Before PIPE exec");
             execl(executable_path, executable_name, fd[0],  (char *)NULL);
-
-
-
         #endif
 
         // If exec fails

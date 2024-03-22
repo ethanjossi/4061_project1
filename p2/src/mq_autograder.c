@@ -33,6 +33,7 @@ void launch_worker(int msqid, int pairs_per_worker, int worker_id) {
     else if (pid > 0) {
         // TODO: Send the total number of pairs to worker via message queue (mtype = worker_id)
         char pairs_per_worker_str[MESSAGE_SIZE];
+
         sprintf(pairs_per_worker_str, "%d", pairs_per_worker);
         msgbuf_t m = {worker_id, &pairs_per_worker_str};
         msgsnd(msqid, (void *) &m, MESSAGE_SIZE, 0);
@@ -52,9 +53,9 @@ void receive_ack_from_workers(int msqid, int num_workers) {
     int worker_id;
     char data[MESSAGE_SIZE];
     for (worker_id = 1; worker_id <= num_workers; worker_id++) {
-        msgrcv(msqid, (void *)&data, sizeof(data), worker_id, 0);
+        msgrcv(msqid, (void *)&data, sizeof(data), worker_id, 0); // msg type
         if (strcmp(data,"ACK") !=0){
-            printf("A worker did not send ACK signal");
+            printf("A worker did not send ACK signal\n");
             exit(EXIT_FAILURE);
         }
     }
