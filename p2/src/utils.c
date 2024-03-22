@@ -99,14 +99,13 @@ void create_input_files(char **argv_params, int num_parameters) {
     char filename[15];
     // Create the files for every input parameter
     for (int i = 0; i < num_parameters; i++) {
-        int input_num = atoi(argv_params[i]);
-        sprintf(filename, "input/%d.in", input_num);
+        sprintf(filename, "input/%s.in", argv_params[i]);
         FILE* f = fopen(filename, "w");
         if (!f) {
             perror("There was an error creating input files");
             exit(EXIT_FAILURE);
         }
-        if (fwrite(&input_num, sizeof(int), 1, f) == 0) {
+        if (fwrite(argv_params[i], sizeof(int), 1, f) == 0) {
             perror("There was an error writing when creating the input files");
         }
         if (fclose(f) != 0) {
