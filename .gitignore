@@ -7,3 +7,5 @@ p2/autograder.dSYM/
 p2/solutions/
 input/
 output/
+p2/results.txt
+p2/scores.txt
