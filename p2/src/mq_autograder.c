@@ -36,7 +36,10 @@ void launch_worker(int msqid, int pairs_per_worker, int worker_id) {
 
         sprintf(pairs_per_worker_str, "%d", pairs_per_worker);
         msgbuf_t m = {worker_id, &pairs_per_worker_str};
-        msgsnd(msqid, (void *) &m, MESSAGE_SIZE, 0);
+        if(msgsnd(msqid, (void *) &m, sizeof(m), 0) == -1) {
+            perror("Message send fail");
+            exit(EXIT_FAILURE);
+        }
         // Store the worker's pid for monitoring
         workers[worker_id - 1] = pid;
     }
@@ -50,11 +53,10 @@ void launch_worker(int msqid, int pairs_per_worker, int worker_id) {
 
 // TODO: Receive ACK from all workers using message queue (mtype = BROADCAST_MTYPE)
 void receive_ack_from_workers(int msqid, int num_workers) {
-    int worker_id;
-    char data[MESSAGE_SIZE];
-    for (worker_id = 1; worker_id <= num_workers; worker_id++) {
-        msgrcv(msqid, (void *)&data, sizeof(data), worker_id, 0); // msg type
-        if (strcmp(data,"ACK") !=0){
+    msgbuf_t m;
+    for (int i = 0; i < num_workers; i++) {
+        msgrcv(msqid, (void *)&m, sizeof(m), BROADCAST_MTYPE, 0); // msg type
+        if (strcmp(m.mtext,"ACK") !=0){
             printf("A worker did not send ACK signal\n");
             exit(EXIT_FAILURE);
         }

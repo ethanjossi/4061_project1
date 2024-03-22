@@ -16,7 +16,13 @@ int *child_status;
 
 // TODO (Change 3): Timeout handler for alarm signal - kill remaining running child processes
 void timeout_handler(int signum) {
-
+    if (child_status != NULL){
+        for(int  i = 0 ; i< curr_batch_size;i++){
+            if (child_status[i] == 1) {
+                kill(pids[i], SIGKILL);
+            }
+        }
+    }
 }
 
 
@@ -25,10 +31,11 @@ void execute_solution(char *executable_path, char *input, int batch_idx) {
     #ifdef PIPE
         // TODO: Setup pipe
         int fd[2];
-        pipe(fd);
+        pipe(fd); // CHECK ERROR
 
     #endif
-    
+
+
     pid_t pid = fork();
 
     // Child process
@@ -41,7 +48,7 @@ void execute_solution(char *executable_path, char *input, int batch_idx) {
         int file_descriptor = open(output_filename, O_WRONLY | O_CREAT | O_TRUNC, 0666);// check parameters
         if (file_descriptor < 0) {
             perror("Error opening output file");
-             exit(EXIT_FAILURE);
+            exit(EXIT_FAILURE);
         }
 
         if (dup2(file_descriptor, STDOUT_FILENO) < 0) {
@@ -54,7 +61,7 @@ void execute_solution(char *executable_path, char *input, int batch_idx) {
 
         // TODO (Change 2): Handle different cases for input source
         #ifdef EXEC
-        printf("Before EXEC exec");
+        // printf("Before EXEC exec");
         if (execl(executable_path, executable_name, input, (char *)NULL) == -1){
             perror("There was an error running one of the executables.");
             exit(EXIT_FAILURE);
@@ -65,6 +72,7 @@ void execute_solution(char *executable_path, char *input, int batch_idx) {
             // TODO: Redirect STDIN to input/<input>.in file
             char input_filename[256];
             snprintf(input_filename, sizeof(input_filename), "input/%s.in", input);
+
             int input_fd = open(input_filename, O_RDONLY); // CHECK PARAMETERS
             if (input_fd < 0) {
                 perror("Error opening input file");
@@ -78,14 +86,23 @@ void execute_solution(char *executable_path, char *input, int batch_idx) {
             }
             printf("Before REDIR exec");
             execl(executable_path, executable_name, (char *)NULL);
+            if (execl(executable_path, executable_name, (char *)NULL) == -1){
+                perror("There was an error running one of the executables.");
+                exit(EXIT_FAILURE);
+            }
             close(input_fd);
 
         #elif PIPE
             
             // TODO: Pass read end of pipe to child process
             close(fd[1]);
-            printf("Before PIPE exec");
-            execl(executable_path, executable_name, fd[0],  (char *)NULL);
+            char buff[16];
+            sprintf(buff, "%d", fd[0]);
+            if (execl(executable_path, executable_name, buff, (char *)NULL) == -1){
+                perror("There was an error running one of the executables.");
+                exit(EXIT_FAILURE);
+            }
+
         #endif
 
         // If exec fails
@@ -112,7 +129,7 @@ void execute_solution(char *executable_path, char *input, int batch_idx) {
 
 
 // Wait for the batch to finish and check results
-void monitor_and_evaluate_solutions(int tested, char *param, int param_idx) {
+void monitor_and_evaluate_solutions(int tested, char *param, int param_idx) { //COME BACK TO THIS ONE
     // Keep track of finished processes for alarm handler
     // Initialize all child_status's as running (1)
     child_status = malloc(curr_batch_size * sizeof(int));
@@ -133,7 +150,7 @@ void monitor_and_evaluate_solutions(int tested, char *param, int param_idx) {
         int exit_status = WEXITSTATUS(status);
         int exited = WIFEXITED(status);
         int signaled = WIFSIGNALED(status);
-        if (exited) {
+        if (exited && !signaled) {
             if (exit_status) {
                 status = CORRECT;
             } else {
@@ -158,6 +175,7 @@ void monitor_and_evaluate_solutions(int tested, char *param, int param_idx) {
     }
 
     // TODO: Cancel the timer
+    cancel_timer();
     // Just block signals here potentially? - Ethan
 
     free(child_status);
@@ -225,6 +243,8 @@ int main(int argc, char *argv[]) {
 
             // Adjust the remaining count after the batch has finished
             remaining -= curr_batch_size;
+
+            free(pids);
         }
     }
 
@@ -251,6 +271,6 @@ int main(int argc, char *argv[]) {
     free(results);
     free(executable_paths);
 
-    free(pids);
+    // free(pids);
     return 0;
 }
