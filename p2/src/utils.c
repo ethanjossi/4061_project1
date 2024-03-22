@@ -173,7 +173,8 @@ void remove_output_files(autograder_results_t *results, int tested, int current_
     // The value of tested will be the last <executable>.<param> to remove
     for (int i = 0; i <current_batch_size; i++) {
         char filename[256];
-        sprintf(filename, "output/%s.%s", results[tested-current_batch_size+i].exe_path, param);
+        char *pname = get_exe_name(results[tested-current_batch_size+i].exe_path);
+        sprintf(filename, "output/%s.%s", pname, param);
         if (unlink(filename) == -1) {
             perror("Error unlinking an output file");
         }

@@ -150,15 +150,20 @@ void monitor_and_evaluate_solutions(int tested, char *param, int param_idx) { //
         int exit_status = WEXITSTATUS(status);
         int exited = WIFEXITED(status);
         int signaled = WIFSIGNALED(status);
-        if (exited && !signaled) {
-            if (exit_status) {
+        if (exited /* && !signaled */) {
+            // open output file and get the parameter
+            int result; 
+            FILE *fp = fopen(results[tested-curr_batch_size+j].exe_path, "r");
+            fscanf(fp, "%d", &result);
+            fclose(fp);
+            if(result == 0) { // Correct is 0
                 status = CORRECT;
-            } else {
+            } else { // Incorrect is non-zero
                 status = INCORRECT;
             }
-        } else if (signaled) {
+        } else if (signaled && WTERMSIG(status) == SIGSEGV) {
             status = SEGFAULT;
-        } else {
+        } else if (signaled && WTERMSIG(status) == SIGKILL) {
             status = STUCK_OR_INFINITE;
         }
         
@@ -176,7 +181,6 @@ void monitor_and_evaluate_solutions(int tested, char *param, int param_idx) { //
 
     // TODO: Cancel the timer
     cancel_timer();
-    // Just block signals here potentially? - Ethan
 
     free(child_status);
 }
