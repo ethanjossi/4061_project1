@@ -67,10 +67,9 @@ void receive_ack_from_workers(int msqid, int num_workers) {
 
 // TODO: Send SYNACK to all workers using message queue (mtype = BROADCAST_MTYPE)
 void send_synack_to_workers(int msqid, int num_workers) {
-    int worker_id;
-    for (worker_id = 1; worker_id <= num_workers; worker_id++) {
-        msgbuf_t m = {worker_id, "SYNACK"};
-        msgsnd (msqid, (void *) &m, MESSAGE_SIZE, 0);
+    for (int i = 0; i < num_workers; i++) {
+        msgbuf_t m = {BROADCAST_MTYPE, "SYNACK"};
+        msgsnd(msqid, (void *)&m, ROADCAST_MTYPE, 0); // msg type
     }
 }
 
@@ -82,7 +81,6 @@ void wait_for_workers(int msqid, int pairs_to_test, char **argv_params) {
     for (int i = 0; i < num_workers; i++) {
         worker_done[i] = 0;
     }
-
     while (received < pairs_to_test) {
         for (int i = 0; i < num_workers; i++) {
             if (worker_done[i] == 1) {
@@ -109,12 +107,13 @@ void wait_for_workers(int msqid, int pairs_to_test, char **argv_params) {
             //       If message is "DONE", set worker_done[i] to 1 and break out of loop.
             //       Messages will have the format ("%s %d %d", executable_path, parameter, status)
             //       so consider using sscanf() to parse the message.
-            char msg[MESSAGE_SIZE];
+
             while (1) {
                 //ASK TA
                 //receive msg ASK TA
-                msgrcv(msqid, (void *)&msg, sizeof(msg), i, 0); //msgrcv(msqid, (void *)&msg, sizeof(msg), worker_id, 0);
-                if (strcmp(msg, "DONE")) {
+                msgbuf_t m;
+                msgrcv(msqid, (void *)&m, sizeof(m), BROADCAST_MTYPE, IPC_NOWAIT); // msg type
+                if (strcmp(m.mtext, "DONE")) {
                     worker_done[i] = 1;
                     received++;
                     break;
@@ -122,8 +121,6 @@ void wait_for_workers(int msqid, int pairs_to_test, char **argv_params) {
                     sscanf(msg, "%s %d %d", results[i].exe_path, results[i].params_tested, results[i].status);
                 }
             }
-                
-            
         }
 
     }
