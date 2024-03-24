@@ -2,7 +2,9 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <signal.h>
+#include <sys/msg.h>
 
+// #include "include/utils.h" I COULD NOT GET THIS TO WORK
 
 void infinite_loop() {
     while(1){};    // Simulating an infinite loop
@@ -48,8 +50,13 @@ int main(int argc, char *argv[]) {
         param = atoi(file_read);
 
     #elif MQUEUE
-
-
+        // param = atoi(argv[1]);
+        // printf("HOW AM I HERE\n");
+        // void *msg;
+        // if (msgrcv(atoi(argv[1]), &msg, sizeof(msg), atoi(argv[2]), MSG_NOERROR) == -1) {
+        //     perror("Error receiving END message in mq_template");
+        //     exit(1);
+        // }  I DO NOT KNOW WHAT TO DO IN THIS PART
     #endif
 
     seed += param;

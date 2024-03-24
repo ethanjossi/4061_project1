@@ -161,7 +161,7 @@ void remove_input_files(char **argv_params, int num_parameters) {
         if (unlink(filename) == -1) {
             perror("Error unlinking an input file");
         }
-        memset(filename,"", 1028);
+        // memset(filename,"", 1028); NOT NECESSARY, DID NOT WORK
     }
 }
 

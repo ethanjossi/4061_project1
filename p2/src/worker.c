@@ -89,11 +89,11 @@ void monitor_and_evaluate_solutions(int finished) {
 
     // MAIN EVALUATION LOOP: Wait until each process has finished or timed out
     for (int j = 0; j < curr_batch_size; j++) {
-        char *current_exe_path = pairs[finished + j].executable_path;
-        int current_param = pairs[finished + j].parameter;
+        // char *current_exe_path = pairs[finished + j].executable_path;
+        // int current_param = pairs[finished + j].parameter; VARIABLES NOT USED
 
         int status;
-        pid_t pid = waitpid(pids[j], &status, 0);
+        // pid_t pid = waitpid(pids[j], &status, 0);
 
         // TODO: What if waitpid is interrupted by a signal?
 
@@ -165,24 +165,28 @@ int main(int argc, char **argv) {
     // TODO: Receive initial message from autograder specifying the number of (executable, parameter) 
     // pairs that the worker will test (should just be an integer in the message body). (mtype = worker_id)
     msgbuf_t msg;
-    msgrcv(msqid, &msg, sizeof(msg.mtype), worker_id, IPC_NOWAIT);
+    if(msgrcv(msqid, &msg, MESSAGE_SIZE, worker_id, IPC_NOWAIT | MSG_NOERROR) == -1){
+        printf("%d", errno);
+    };
 
     // TODO: Parse message and set up pairs_t array
     int pairs_to_test;
     pairs_to_test = atoi(msg.mtext);
-    pairs_t pairs = malloc(sizeof(pairs_t) * pairs_to_test);
+    pairs = malloc(sizeof(pairs_t) * pairs_to_test); //ALREADY DECLARED
     for (int i = 0; i < pairs_to_test; i++) { // Malloc for every executable name
-        pairs.executable_path = malloc(MESSAGE_SIZE*sizeof(char));
-    }
+        pairs[i].executable_path = malloc(MESSAGE_SIZE*sizeof(char));
+    }// INCLUDED [i]
 
     // TODO: Receive (executable, parameter) pairs from autograder and store them in pairs_t array.
     //       Messages will have the format ("%s %d", executable_path, parameter). (mtype = worker_id)
     for (int i = 0; i < pairs_to_test; i++) {
-        msgrcv(msqid, &msg, sizeof(msg.mtype), worker_id, 0);
+        msgrcv(msqid, &msg, sizeof(msg.mtext), worker_id, 0);
         sscanf(msg.mtext, "%s %d", pairs[i].executable_path, &pairs[i].parameter);
     }
 
     // TODO: Send ACK message to mq_autograder after all pairs received (mtype = BROADCAST_MTYPE)
+    msg.mtype = BROADCAST_MTYPE;
+    memcpy(msg.mtext,  "ACK", sizeof("ACK")); // made clear
     if (msgsnd(msqid, &msg, sizeof(msg.mtext), 0) == -1) {
         perror("Error sending ACK signal to mq_autograder");
     }
@@ -191,9 +195,9 @@ int main(int argc, char **argv) {
     //       Be careful to account for the possibility of receiving ACK messages just sent.
     msgbuf_t synack_msg;
     while (1) {
-        if (msgrcv(msqid, &synack_msg, sizeof(synack_msg.mtype), BROADCAST_MTYPE, 0) == -1) {
+        if (msgrcv(msqid, &synack_msg, sizeof(synack_msg), BROADCAST_MTYPE, MSG_NOERROR) == -1) { // included MSG_NOERROR so it runs
             perror("Error receiving SYNACK signal from mq_autograder");
-            break;
+            exit(1);//not sure
         } 
         else {
             if (strcmp(synack_msg.mtext, "SYNACK") == 0) {
@@ -201,24 +205,23 @@ int main(int argc, char **argv) {
             }
             // Received our own "ACK", so we need to send it back
             else if ((strcmp(synack_msg.mtext, "ACK") == 0)){
-                msgsnd(msqid, &synack_msg, sizeof(synack_msg.mtype), 0)
+                msgsnd(msqid, &synack_msg, sizeof(synack_msg), 0); //changed sizeof()
             }
         }
     }
-
     // Run the pairs in batches of 8 and send results back to autograder
     for (int i = 0; i < pairs_to_test; i+= PAIRS_BATCH_SIZE) {
         int remaining = pairs_to_test - i;
         curr_batch_size = remaining < PAIRS_BATCH_SIZE ? remaining : PAIRS_BATCH_SIZE;
         pids = malloc(curr_batch_size * sizeof(pid_t));
-
+        
         for (int j = 0; j < curr_batch_size; j++) {
             // TODO: Execute the student executable
             execute_solution(pairs[i + j].executable_path, pairs[i + j].parameter, j);
         }
 
         // TODO: Setup timer to determine if child process is stuck
-            start_timer(TIMEOUT_SECS, timeout_handler);  // Implement this function (src/utils.c)
+        start_timer(TIMEOUT_SECS, timeout_handler);  // Implement this function (src/utils.c)
 
         // TODO: Wait for the batch to finish and check results
         monitor_and_evaluate_solutions(i);
@@ -241,7 +244,5 @@ int main(int argc, char **argv) {
     for (int i = 0; i < pairs_to_test; i++) {
         free(pairs[i].executable_path);
     }
-    free(pairs);
-
-    free(pids);
+    free(pairs); //free pids was already done above
 }

@@ -4,7 +4,7 @@
 #include <signal.h>
 
 
-#include "utils.h"
+
 
 
 void infinite_loop() {
@@ -28,11 +28,16 @@ int main(int argc, char *argv[]) {
     while (1) {
 
         // Read from message queue, break the loop if message is "END";
-        char msgtxt[MESSAGE_SIZE];
-        msgrcv(argv[1], (void *)&msgtxt, MESSAGE_SIZE, argv[2], 0);
-        if (strcmp(msgtxt, "END") == 0) {
-            break;
-        }
+        
+        // msgbuf_t msg;
+        // if (msgrcv(argv[1], &msg, sizeof(msg), argv[2], MSG_NOERROR) == -1) {
+        //     perror("Error receiving END message in mq_template");
+        //     exit(1);
+        // } 
+        // perror("I AM HERE!\n");
+        // if (strcmp(msg.mtext, "END") == 0) {
+        //     break;
+        // } THIS FILE SHOULD NOT BE USED
 
         int param = 0;  // TODO: Get this value from the message queue
         

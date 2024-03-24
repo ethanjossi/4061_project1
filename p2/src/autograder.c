@@ -250,7 +250,7 @@ int main(int argc, char *argv[]) {
             }
 
             // TODO Unlink all output files in current batch (output/<executable>.<input>)
-            remove_output_files(results, tested, curr_batch_size, argv[i]);  // Implement this function (src/utils.c)
+            remove_output_filesx  // Implement this function (src/utils.c)
 
             // Adjust the remaining count after the batch has finished
             remaining -= curr_batch_size;

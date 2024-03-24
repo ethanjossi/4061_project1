@@ -35,7 +35,9 @@ void launch_worker(int msqid, int pairs_per_worker, int worker_id) {
         char pairs_per_worker_str[MESSAGE_SIZE];
 
         sprintf(pairs_per_worker_str, "%d", pairs_per_worker);
-        msgbuf_t m = {worker_id, &pairs_per_worker_str};
+        msgbuf_t m;
+        m.mtype = worker_id;
+        memcpy(m.mtext,  pairs_per_worker_str, sizeof(pairs_per_worker_str));
         if(msgsnd(msqid, (void *) &m, sizeof(m), 0) == -1) {
             perror("Message send fail");
             exit(EXIT_FAILURE);
@@ -55,7 +57,7 @@ void launch_worker(int msqid, int pairs_per_worker, int worker_id) {
 void receive_ack_from_workers(int msqid, int num_workers) {
     msgbuf_t m;
     for (int i = 0; i < num_workers; i++) {
-        msgrcv(msqid, &m, sizeof(m), BROADCAST_MTYPE, 0); // msg type
+        msgrcv(msqid, &m, sizeof(m.mtext), BROADCAST_MTYPE, 0); // msg type
         if (strcmp(m.mtext,"ACK") ==0){
             continue;
         } else {
@@ -68,14 +70,17 @@ void receive_ack_from_workers(int msqid, int num_workers) {
 // TODO: Send SYNACK to all workers using message queue (mtype = BROADCAST_MTYPE)
 void send_synack_to_workers(int msqid, int num_workers) {
     for (int i = 0; i < num_workers; i++) {
-        msgbuf_t m = {BROADCAST_MTYPE, "SYNACK"};
-        msgsnd(msqid, &m, ROADCAST_MTYPE, 0); // msg type
+        msgbuf_t m;
+        m.mtype = BROADCAST_MTYPE;
+        memcpy(m.mtext,  "SYNACK", sizeof("SYNACK"));
+        msgsnd(msqid, &m, BROADCAST_MTYPE, 0); // msg type
     }
 }
 
 
 // Wait for all workers to finish and collect their results from message queue
 void wait_for_workers(int msqid, int pairs_to_test, char **argv_params) {
+    printf("start WAIT");
     int received = 0;
     worker_done = malloc(num_workers * sizeof(int));
     for (int i = 0; i < num_workers; i++) {
@@ -112,13 +117,13 @@ void wait_for_workers(int msqid, int pairs_to_test, char **argv_params) {
                 //ASK TA
                 //receive msg ASK TA
                 msgbuf_t m;
-                msgrcv(msqid, (void *)&m, sizeof(m), BROADCAST_MTYPE, IPC_NOWAIT); // msg type
+                msgrcv(msqid, (void *)&m, sizeof(m), BROADCAST_MTYPE, msgflg); // msg type
                 if (strcmp(m.mtext, "DONE")) {
                     worker_done[i] = 1;
                     received++;
                     break;
                 } else {
-                    sscanf(msg, "%s %d %d", results[i].exe_path, results[i].params_tested, results[i].status);
+                    sscanf(m.mtext, "%s %d %d", results[i].exe_path, results[i].params_tested, results[i].status);
                 }
             }
         }
@@ -180,9 +185,11 @@ int main(int argc, char *argv[]) {
             
             long worker_id = sent % num_workers + 1;
             // TODO: Send (executable, parameter) pair to worker via message queue (mtype = worker_id)
-            char task[30];
+            char task[1024];
             sprintf(task, "%s %s", executable_paths[j], argv[i+2]);
-            msgbuf_t msg = {worker_id, task};
+            msgbuf_t msg;
+            msg.mtype = worker_id;
+            memcpy(msg.mtext,  task, sizeof(task));
             msgsnd(msqid, (void *)&msg, MESSAGE_SIZE, 0);
             sent++;
         }
@@ -195,10 +202,11 @@ int main(int argc, char *argv[]) {
     send_synack_to_workers(msqid, num_workers);
 
     // TODO: Wait for all workers to finish and collect their results from message queue
+    // perror("\n\n\n PRE wait_for_workers!\n\n\n");
     wait_for_workers(msqid, num_pairs_to_test, argv + 2);
-
+    perror("\n\n\nPost wait_for_workers!\n\n\n");
     // TODO: Remove ALL output files (output/<executable>.<input>)
-
+    remove_output_files(results, tested, curr_batch_size, argv[i]);// note: not correct arguments.
 
     write_results_to_file(results, num_executables, total_params);
 
