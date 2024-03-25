@@ -101,7 +101,7 @@ void monitor_and_evaluate_solutions(int finished) {
             waitpid(pids[j], &status, 0);
         }
 
-        // int exit_status = WEXITSTATUS(status);
+        int exit_status = WEXITSTATUS(status);
         int exited = WIFEXITED(status);
         int signaled = WIFSIGNALED(status);
         // TODO: Check if the process finished normally, segfaulted, or timed out and update the 
@@ -109,11 +109,11 @@ void monitor_and_evaluate_solutions(int finished) {
         //       the status field of the pairs_t struct (e.g. CORRECT, INCORRECT, SEGFAULT, etc.)
         //       This should be the same as the evaluation in autograder.c, just updating `pairs` 
         //       instead of `results`.
-        if (exited) {
+        if (exited && !signaled) {
             int result; 
             char output_filename[1024];
         // TODO: Redirect STDOUT to output/<executable>.<input> file
-            sprintf(output_filename, "output/%s.%d", current_exe_path, current_param);
+            sprintf(output_filename, "output/%s.%d", get_exe_name(current_exe_path), current_param);
             // fprintf(stderr, "filename: %s\n", output_filename);
             FILE *fp = fopen(output_filename, "r");
             fscanf(fp, "%d", &result);
@@ -142,11 +142,11 @@ void monitor_and_evaluate_solutions(int finished) {
 // Send results for the current batch back to the autograder
 void send_results(int msqid, long mtype, int finished) {
     // Format of message should be ("%s %d %d", executable_path, parameter, status)
+    msgbuf_t m;
+    m.mtype = mtype;
     for (int i = 0; i < curr_batch_size; i++){
-        msgbuf_t m;
-        m.mtype = mtype;
         sprintf(m.mtext, "%s %d %d", pairs[i].executable_path, pairs[i].parameter, pairs[i].status);
-        if (msgsnd(msqid, &m , sizeof(MESSAGE_SIZE), 0)==-1){
+        if (msgsnd(msqid, &m , sizeof(m.mtext), 0)==-1){
             perror("error sending results");
         }
     }

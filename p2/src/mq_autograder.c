@@ -128,33 +128,24 @@ void wait_for_workers(int msqid, int pairs_to_test, char **argv_params) {
                 //ASK TA
                 //receive msg ASK TA
                 msgbuf_t m;
-                if (msgrcv(msqid, &m, sizeof(m), i+1, msgflg | MSG_NOERROR) == -1){
+                if (msgrcv(msqid, &m, sizeof(m), i+1, MSG_NOERROR) == -1) {
                     perror("Message receive failure while waiting.\n");
                 }
-                // perror("wait");
-                // perror(m.mtext);
                 if (strcmp(m.mtext, "DONE") == 0) {
                     worker_done[i] = 1;
-                    received++;
+                    received--;
                     break;
                 } else {
-                    sscanf(m.mtext, "%s %d %d", results[i].exe_path, results[i].params_tested, results[i].status);
-                    //  char p[128];
-                    //  sprintf(p, "%d", k);
-                    //  if(k!=3){
-                    //     perror("ASDAFAFAF");
-                    //     perror(p);
-
-                    //  }
+                    if(sscanf(m.mtext, "%s %d %d", results[i].exe_path, results[i].params_tested, results[i].status) == 3){
+                        perror("SUCCESS!");
+                    }
                 }
             }
         }
-        char sentence[1024];
-        sprintf(sentence, "pairs_to_test = %d, received = %d", pairs_to_test, received);
-        perror(sentence);
+
 
     }
-    perror("\n\n\n AFETR LOOP!");
+    // perror("\n\n\n AFETR LOOP!");
     free(worker_done);
 }
 
