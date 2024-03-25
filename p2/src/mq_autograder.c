@@ -24,8 +24,10 @@ void launch_worker(int msqid, int pairs_per_worker, int worker_id) {
         sprintf(msqid_str, "%d", msqid);
         char worker_id_str[1024];
         sprintf(worker_id_str, "%d", worker_id);
-        execl("./worker", "worker.c", msqid_str, worker_id_str,  (char *)NULL);
-
+        if (execl("./worker", "worker.c", msqid_str, worker_id_str,  (char *)NULL) == -1){
+            perror("There was an error running one of the executables.");
+            exit(EXIT_FAILURE);
+        }
         perror("Failed to spawn worker");
         exit(1);
     } 
@@ -57,7 +59,10 @@ void launch_worker(int msqid, int pairs_per_worker, int worker_id) {
 void receive_ack_from_workers(int msqid, int num_workers) {
     msgbuf_t m;
     for (int i = 0; i < num_workers; i++) {
-        msgrcv(msqid, &m, sizeof(m), BROADCAST_MTYPE, 0); // msg type
+         // msg type
+        if (msgrcv(msqid, &m, sizeof(m), BROADCAST_MTYPE, 0) == -1){
+            perror("Message receive failure.\n"); 
+        }
         if (strcmp(m.mtext,"ACK") ==0){
             continue;
         } else {
@@ -73,7 +78,10 @@ void send_synack_to_workers(int msqid, int num_workers) {
         msgbuf_t m;
         m.mtype = BROADCAST_MTYPE;
         memcpy(m.mtext,  "SYNACK", sizeof("SYNACK"));
-        msgsnd(msqid, &m, BROADCAST_MTYPE, 0); // msg type
+        // msg type
+        if (msgsnd(msqid, &m, BROADCAST_MTYPE, 0) == -1){
+            perror("Message send failure.\n");
+        }
     }
 }
 
@@ -120,9 +128,11 @@ void wait_for_workers(int msqid, int pairs_to_test, char **argv_params) {
                 //ASK TA
                 //receive msg ASK TA
                 msgbuf_t m;
-                msgrcv(msqid, &m, sizeof(m), i+1, msgflg | MSG_NOERROR); 
-                perror("wait");
-                perror(m.mtext);
+                if (msgrcv(msqid, &m, sizeof(m), i+1, msgflg | MSG_NOERROR) == -1){
+                    perror("Message receive failure while waiting.\n");
+                }
+                // perror("wait");
+                // perror(m.mtext);
                 if (strcmp(m.mtext, "DONE") == 0) {
                     worker_done[i] = 1;
                     received++;
@@ -205,7 +215,10 @@ int main(int argc, char *argv[]) {
             msgbuf_t msg;
             msg.mtype = worker_id;
             memcpy(msg.mtext,  task, sizeof(task));
-            msgsnd(msqid, (void *)&msg, sizeof(msg), 0);
+            
+            if (msgsnd(msqid, (void *)&msg, sizeof(msg), 0) == -1){
+                perror("Message send failure.\n");
+            }
             sent++;
         }
     }
@@ -235,7 +248,10 @@ int main(int argc, char *argv[]) {
     write_scores_to_file(results, num_executables, "results.txt");
 
     // TODO: Remove the message queue
-    msgctl(msqid, IPC_RMID, 0);
+    if (msgctl(msqid, IPC_RMID, 0) == -1){
+        perror("Remove of queue failure");
+    }
+    
 
     // Free the results struct and its fields
     for (int i = 0; i < num_executables; i++) {

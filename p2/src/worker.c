@@ -146,7 +146,9 @@ void send_results(int msqid, long mtype, int finished) {
         msgbuf_t m;
         m.mtype = mtype;
         sprintf(m.mtext, "%s %d %d", pairs[i].executable_path, pairs[i].parameter, pairs[i].status);
-        msgsnd(msqid, &m , sizeof(MESSAGE_SIZE), 0);
+        if (msgsnd(msqid, &m , sizeof(MESSAGE_SIZE), 0)==-1){
+            perror("error sending results");
+        }
     }
    ;
 }
@@ -158,7 +160,9 @@ void send_done_msg(int msqid, long mtype) {
         msgbuf_t m;
         m.mtype = mtype;
         sprintf(m.mtext, "DONE");
-        msgsnd(msqid, &m, sizeof(m),0);
+        if (msgsnd(msqid, &m, sizeof(m),0) ==-1){
+            perror("error sending done");
+        }   
     }
 }
 
@@ -218,7 +222,9 @@ int main(int argc, char **argv) {
             }
             // Received our own "ACK", so we need to send it back
             else if ((strcmp(synack_msg.mtext, "ACK") == 0)){
-                msgsnd(msqid, &synack_msg, sizeof(synack_msg), 0); //changed sizeof()
+                if(msgsnd(msqid, &synack_msg, sizeof(synack_msg), 0) == -1){
+                    perror("Failure sending ACK again");
+                }
             }
         }
     }
