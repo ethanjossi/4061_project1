@@ -9,3 +9,5 @@ input/
 output/
 p2/results.txt
 p2/scores.txt
+mq_autograder
+worker

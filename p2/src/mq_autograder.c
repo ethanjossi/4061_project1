@@ -131,14 +131,35 @@ void wait_for_workers(int msqid, int pairs_to_test, char **argv_params) {
                 if (msgrcv(msqid, &m, sizeof(m), i+1, MSG_NOERROR) == -1) {
                     perror("Message receive failure while waiting.\n");
                 }
+                // perror(m.mtext);
                 if (strcmp(m.mtext, "DONE") == 0) {
                     worker_done[i] = 1;
-                    received--;
                     break;
                 } else {
-                    if(sscanf(m.mtext, "%s %d %d", results[i].exe_path, results[i].params_tested, results[i].status) == 3){
-                        perror("SUCCESS!");
+                    int param;
+                    int result;
+                    char exec_name[100];
+                    if(sscanf(m.mtext, "%s %d %d", exec_name, &param, &result) == 3){ 
+                        // fprintf(stderr, "SUCCESS!!\n");
+                    } else {
+                        perror("Failure to get result from worker");
                     }
+
+                    for (int j = 0; j < num_executables; j++){
+                        if (strcmp(results[j].exe_path, exec_name) == 0) {
+                            for(int k = 0; k < total_params;  k++) {
+                                int argv_param = atoi(argv_params[k]);
+                                if(argv_param == param) {
+                                    results[j].params_tested[k] = param;
+                                    results[j].status[k] = result; 
+                                    break;
+                                }
+                            }
+                            break; 
+                            //not done another case
+                        }
+                    }
+                    received--;
                 }
             }
         }
@@ -223,11 +244,12 @@ int main(int argc, char *argv[]) {
     // TODO: Wait for all workers to finish and collect their results from message queue
     
     wait_for_workers(msqid, num_pairs_to_test, argv + 2);
-    perror("Post WAIT");
+    // perror("Post WAIT");
     // TODO: Remove ALL output files (output/<executable>.<input>)
-    for (int i = 0; i < total_params; i++) {
-        remove_output_files(results, num_executables, num_workers, argv[i+2]);
-    }
+    // for (int i = 0; i < total_params; i++) {
+    //     remove_output_files(results, num_executables, num_workers, argv[i+2]);
+    // }
+    unlink("output/");
     // note: not correct arguments.
 
     write_results_to_file(results, num_executables, total_params);
@@ -248,7 +270,7 @@ int main(int argc, char *argv[]) {
     for (int i = 0; i < num_executables; i++) {
         free(results[i].exe_path);
         free(results[i].params_tested);
-        free(results[i].status);
+        free(results[i].status); // CHECK THIS LATER
     }
 
     free(results);
