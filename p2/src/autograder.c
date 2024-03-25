@@ -129,7 +129,7 @@ void execute_solution(char *executable_path, char *input, int batch_idx) {
 
 
 // Wait for the batch to finish and check results
-void monitor_and_evaluate_solutions(int tested, char *param, int param_idx) { //COME BACK TO THIS ONE
+void monitor_and_evaluate_solutions(int tested, char *param, int param_idx) { 
     // Keep track of finished processes for alarm handler
     // Initialize all child_status's as running (1)
     child_status = malloc(curr_batch_size * sizeof(int));
@@ -250,7 +250,8 @@ int main(int argc, char *argv[]) {
             }
 
             // TODO Unlink all output files in current batch (output/<executable>.<input>)
-            remove_output_filesx  // Implement this function (src/utils.c)
+            // remove_output_filesx  // Implement this function (src/utils.c)
+            remove_output_files(results, tested, curr_batch_size, argv[i]);
 
             // Adjust the remaining count after the batch has finished
             remaining -= curr_batch_size;

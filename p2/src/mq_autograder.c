@@ -20,9 +20,9 @@ void launch_worker(int msqid, int pairs_per_worker, int worker_id) {
 
         // TODO: exec() the worker program and pass it the message queue id and worker id.
         //       Use ./worker as the path to the worker program.
-        char msqid_str[6];
+        char msqid_str[1024];
         sprintf(msqid_str, "%d", msqid);
-        char worker_id_str[6];
+        char worker_id_str[1024];
         sprintf(worker_id_str, "%d", worker_id);
         execl("./worker", "worker.c", msqid_str, worker_id_str,  (char *)NULL);
 
@@ -57,11 +57,11 @@ void launch_worker(int msqid, int pairs_per_worker, int worker_id) {
 void receive_ack_from_workers(int msqid, int num_workers) {
     msgbuf_t m;
     for (int i = 0; i < num_workers; i++) {
-        msgrcv(msqid, &m, sizeof(m.mtext), BROADCAST_MTYPE, 0); // msg type
+        msgrcv(msqid, &m, sizeof(m), BROADCAST_MTYPE, 0); // msg type
         if (strcmp(m.mtext,"ACK") ==0){
             continue;
         } else {
-            fprintf(stderr, "Received unexpected message from worker message: %s", m.mtext);
+            fprintf(stderr, "Received unexpected message from worker message: %s\n", m.mtext);
         }
     }
 }
@@ -80,20 +80,23 @@ void send_synack_to_workers(int msqid, int num_workers) {
 
 // Wait for all workers to finish and collect their results from message queue
 void wait_for_workers(int msqid, int pairs_to_test, char **argv_params) {
-    printf("start WAIT");
-    int received = 0;
+    
+    int received = pairs_to_test;
     worker_done = malloc(num_workers * sizeof(int));
     for (int i = 0; i < num_workers; i++) {
         worker_done[i] = 0;
     }
-    while (received < pairs_to_test) {
+    char sentence[1024];
+    sprintf(sentence, "pairs_to_test = %d, received = %d", pairs_to_test, received);
+    perror(sentence);
+    while (received > 0) {
         for (int i = 0; i < num_workers; i++) {
             if (worker_done[i] == 1) {
                 continue;
             }
-
+            
             // Check if worker has finished
-            pid_t retpid = waitpid(workers[i], NULL, WNOHANG);
+            pid_t retpid = waitpid(worker_done[i], NULL, WNOHANG);
             
             int msgflg;
             if (retpid > 0)
@@ -117,19 +120,31 @@ void wait_for_workers(int msqid, int pairs_to_test, char **argv_params) {
                 //ASK TA
                 //receive msg ASK TA
                 msgbuf_t m;
-                msgrcv(msqid, (void *)&m, sizeof(m), BROADCAST_MTYPE, msgflg); // msg type
-                if (strcmp(m.mtext, "DONE")) {
+                msgrcv(msqid, &m, sizeof(m), i+1, msgflg | MSG_NOERROR); 
+                perror("wait");
+                perror(m.mtext);
+                if (strcmp(m.mtext, "DONE") == 0) {
                     worker_done[i] = 1;
                     received++;
                     break;
                 } else {
                     sscanf(m.mtext, "%s %d %d", results[i].exe_path, results[i].params_tested, results[i].status);
+                    //  char p[128];
+                    //  sprintf(p, "%d", k);
+                    //  if(k!=3){
+                    //     perror("ASDAFAFAF");
+                    //     perror(p);
+
+                    //  }
                 }
             }
         }
+        char sentence[1024];
+        sprintf(sentence, "pairs_to_test = %d, received = %d", pairs_to_test, received);
+        perror(sentence);
 
     }
-
+    perror("\n\n\n AFETR LOOP!");
     free(worker_done);
 }
 
@@ -177,7 +192,7 @@ int main(int argc, char *argv[]) {
         // TODO: Spawn worker and send it the number of pairs it will test via message queue
         launch_worker(msqid, pairs_per_worker, i + 1);
     }
-
+    
     // Send (executable, parameter) pairs to workers
     int sent = 0;
     for (int i = 0; i < total_params; i++) {
@@ -190,28 +205,31 @@ int main(int argc, char *argv[]) {
             msgbuf_t msg;
             msg.mtype = worker_id;
             memcpy(msg.mtext,  task, sizeof(task));
-            msgsnd(msqid, (void *)&msg, MESSAGE_SIZE, 0);
+            msgsnd(msqid, (void *)&msg, sizeof(msg), 0);
             sent++;
         }
     }
-
+   
     // TODO: Wait for ACK from workers to tell all workers to start testing (synchronization)
     receive_ack_from_workers(msqid, num_workers);
-
+    
     // TODO: Send message to workers to allow them to start testing
     send_synack_to_workers(msqid, num_workers);
-
+    
     // TODO: Wait for all workers to finish and collect their results from message queue
-    // perror("\n\n\n PRE wait_for_workers!\n\n\n");
+    
     wait_for_workers(msqid, num_pairs_to_test, argv + 2);
-    perror("\n\n\nPost wait_for_workers!\n\n\n");
+    perror("Post WAIT");
     // TODO: Remove ALL output files (output/<executable>.<input>)
-    remove_output_files(results, tested, curr_batch_size, argv[i]);// note: not correct arguments.
+    for (int i = 0; i < total_params; i++) {
+        remove_output_files(results, num_executables, num_workers, argv[i+2]);
+    }
+    // note: not correct arguments.
 
     write_results_to_file(results, num_executables, total_params);
 
     // You can use this to debug your scores function
-    // get_score("results.txt", results[0].exe_path);
+    get_score("results.txt", results[0].exe_path);
 
     // Print each score to scores.txt
     write_scores_to_file(results, num_executables, "results.txt");

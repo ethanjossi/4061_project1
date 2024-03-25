@@ -89,37 +89,47 @@ void monitor_and_evaluate_solutions(int finished) {
 
     // MAIN EVALUATION LOOP: Wait until each process has finished or timed out
     for (int j = 0; j < curr_batch_size; j++) {
-        // char *current_exe_path = pairs[finished + j].executable_path;
-        // int current_param = pairs[finished + j].parameter; VARIABLES NOT USED
+        char *current_exe_path = pairs[finished + j].executable_path;
+        int current_param = pairs[finished + j].parameter;
 
         int status;
-        // pid_t pid = waitpid(pids[j], &status, 0);
+        waitpid(pids[j], &status, 0);
 
         // TODO: What if waitpid is interrupted by a signal?
+        
+        while (errno == EINTR) {
+            waitpid(pids[j], &status, 0);
+        }
 
-
-        int exit_status = WEXITSTATUS(status);
+        // int exit_status = WEXITSTATUS(status);
         int exited = WIFEXITED(status);
         int signaled = WIFSIGNALED(status);
-
         // TODO: Check if the process finished normally, segfaulted, or timed out and update the 
         //       pairs array with the results. Use the macros defined in the enum in utils.h for 
         //       the status field of the pairs_t struct (e.g. CORRECT, INCORRECT, SEGFAULT, etc.)
         //       This should be the same as the evaluation in autograder.c, just updating `pairs` 
         //       instead of `results`.
-        if (signaled) {
-            status = SEGFAULT;
-        } else if (exited) {
-            if (exit_status) {
+        if (exited) {
+            int result; 
+            char output_filename[1024];
+        // TODO: Redirect STDOUT to output/<executable>.<input> file
+            sprintf(output_filename, "output/%s.%d", current_exe_path, current_param);
+            // fprintf(stderr, "filename: %s\n", output_filename);
+            FILE *fp = fopen(output_filename, "r");
+            fscanf(fp, "%d", &result);
+            fclose(fp);
+            if(result == 0) { // Correct is 0
                 status = CORRECT;
-            } else {
+            } else { // Incorrect is non-zero
                 status = INCORRECT;
             }
-        } else {
+        } else if (signaled && WTERMSIG(status) == SIGSEGV) {
+            status = SEGFAULT;
+        } else if (signaled && WTERMSIG(status) == SIGKILL) {
             status = STUCK_OR_INFINITE;
         }
 
-        pairs[finished + j].executable_path = status;
+        pairs[finished + j].status = status;
 
         // Mark the process as finished
         child_status[j] = -1;
@@ -132,11 +142,11 @@ void monitor_and_evaluate_solutions(int finished) {
 // Send results for the current batch back to the autograder
 void send_results(int msqid, long mtype, int finished) {
     // Format of message should be ("%s %d %d", executable_path, parameter, status)
-    for (int i; i < curr_batch_size; i++){
+    for (int i = 0; i < curr_batch_size; i++){
         msgbuf_t m;
         m.mtype = mtype;
         sprintf(m.mtext, "%s %d %d", pairs[i].executable_path, pairs[i].parameter, pairs[i].status);
-        msgsnd(msqid, (void *)&m, sizeof(m),0);
+        msgsnd(msqid, &m , sizeof(MESSAGE_SIZE), 0);
     }
    ;
 }
@@ -144,11 +154,11 @@ void send_results(int msqid, long mtype, int finished) {
 
 // Send DONE message to autograder to indicate that the worker has finished testing
 void send_done_msg(int msqid, long mtype) {
-    for (int i; i < curr_batch_size; i++){
+    for (int i = 0; i < curr_batch_size; i++){
         msgbuf_t m;
         m.mtype = mtype;
         sprintf(m.mtext, "DONE");
-        msgsnd(msqid, (void *)&m, sizeof(m),0);
+        msgsnd(msqid, &m, sizeof(m),0);
     }
 }
 
@@ -166,13 +176,14 @@ int main(int argc, char **argv) {
     // pairs that the worker will test (should just be an integer in the message body). (mtype = worker_id)
     msgbuf_t msg;
     if(msgrcv(msqid, &msg, MESSAGE_SIZE, worker_id, IPC_NOWAIT | MSG_NOERROR) == -1){
-        printf("%d", errno);
+        perror("MAIN WORKER");
     };
 
     // TODO: Parse message and set up pairs_t array
     int pairs_to_test;
     pairs_to_test = atoi(msg.mtext);
-    pairs = malloc(sizeof(pairs_t) * pairs_to_test); //ALREADY DECLARED
+    pairs = malloc(sizeof(pairs_t) * pairs_to_test);
+
     for (int i = 0; i < pairs_to_test; i++) { // Malloc for every executable name
         pairs[i].executable_path = malloc(MESSAGE_SIZE*sizeof(char));
     }// INCLUDED [i]
@@ -180,9 +191,12 @@ int main(int argc, char **argv) {
     // TODO: Receive (executable, parameter) pairs from autograder and store them in pairs_t array.
     //       Messages will have the format ("%s %d", executable_path, parameter). (mtype = worker_id)
     for (int i = 0; i < pairs_to_test; i++) {
-        msgrcv(msqid, &msg, sizeof(msg.mtext), worker_id, 0);
+        msgrcv(msqid, &msg, MESSAGE_SIZE, worker_id, MSG_NOERROR);
+        // perror(msg.mtext);
         sscanf(msg.mtext, "%s %d", pairs[i].executable_path, &pairs[i].parameter);
+        // fprintf(stderr,  "%s %d\n", pairs[i].executable_path, pairs[i].parameter);
     }
+    
 
     // TODO: Send ACK message to mq_autograder after all pairs received (mtype = BROADCAST_MTYPE)
     msg.mtype = BROADCAST_MTYPE;
@@ -195,9 +209,8 @@ int main(int argc, char **argv) {
     //       Be careful to account for the possibility of receiving ACK messages just sent.
     msgbuf_t synack_msg;
     while (1) {
-        if (msgrcv(msqid, &synack_msg, sizeof(synack_msg), BROADCAST_MTYPE, MSG_NOERROR) == -1) { // included MSG_NOERROR so it runs
+        if (msgrcv(msqid, &synack_msg, sizeof(synack_msg), BROADCAST_MTYPE, MSG_NOERROR) == -1) { 
             perror("Error receiving SYNACK signal from mq_autograder");
-            exit(1);//not sure
         } 
         else {
             if (strcmp(synack_msg.mtext, "SYNACK") == 0) {
@@ -220,7 +233,7 @@ int main(int argc, char **argv) {
             execute_solution(pairs[i + j].executable_path, pairs[i + j].parameter, j);
         }
 
-        // TODO: Setup timer to determine if child process is stuck
+        // TODO: Setup timer to determine if child process is stuck   
         start_timer(TIMEOUT_SECS, timeout_handler);  // Implement this function (src/utils.c)
 
         // TODO: Wait for the batch to finish and check results
