@@ -145,7 +145,7 @@ void send_results(int msqid, long mtype, int finished) {
     msgbuf_t m;
     m.mtype = mtype;
     for (int i = 0; i < curr_batch_size; i++){
-        sprintf(m.mtext, "%s %d %d", pairs[i].executable_path, pairs[i].parameter, pairs[i].status);
+        sprintf(m.mtext, "%s %d %d", pairs[finished + i].executable_path, pairs[finished + i].parameter, pairs[finished + i].status);
         if (msgsnd(msqid, &m , sizeof(m.mtext), 0)==-1){
             perror("error sending results");
         }
@@ -156,14 +156,12 @@ void send_results(int msqid, long mtype, int finished) {
 
 // Send DONE message to autograder to indicate that the worker has finished testing
 void send_done_msg(int msqid, long mtype) {
-    for (int i = 0; i < curr_batch_size; i++){
-        msgbuf_t m;
-        m.mtype = mtype;
-        sprintf(m.mtext, "DONE");
-        if (msgsnd(msqid, &m, sizeof(m),0) ==-1){
-            perror("error sending done");
-        }   
-    }
+    msgbuf_t m;
+    m.mtype = mtype;
+    sprintf(m.mtext, "DONE");
+    if (msgsnd(msqid, &m, sizeof(m),0) ==-1){
+        perror("error sending done");
+    }   
 }
 
 
