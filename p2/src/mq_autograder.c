@@ -125,10 +125,12 @@ void wait_for_workers(int msqid, int pairs_to_test, char **argv_params) {
             //       so consider using sscanf() to parse the message.
 
             while (1) {
-                //ASK TA
-                //receive msg ASK TA
+
                 msgbuf_t m;
-                if (msgrcv(msqid, &m, sizeof(m), i+1, MSG_NOERROR) == -1) {
+                if (msgrcv(msqid, &m, sizeof(m.mtext), i+1, msgflg |MSG_NOERROR) == -1) {
+                    if(errno == ENOMSG){
+                        break;
+                    }
                     perror("Message receive failure while waiting.\n");
                 }
                 // perror(m.mtext);
@@ -138,12 +140,10 @@ void wait_for_workers(int msqid, int pairs_to_test, char **argv_params) {
                 } else {
                     int param;
                     int result;
-                    char exec_name[100];
-                    if(sscanf(m.mtext, "%s %d %d", exec_name, &param, &result) == 3){ 
+                    char exec_name[255];
+                    sscanf(m.mtext, "%s %d %d", exec_name, &param, &result);
                         // fprintf(stderr, "SUCCESS!!\n");
-                    } else {
-                        perror("Failure to get result from worker");
-                    }
+                     
 
                     for (int j = 0; j < num_executables; j++){
                         if (strcmp(results[j].exe_path, exec_name) == 0) {
@@ -163,10 +163,8 @@ void wait_for_workers(int msqid, int pairs_to_test, char **argv_params) {
                 }
             }
         }
-
-
     }
-    // perror("\n\n\n AFETR LOOP!");
+
     free(worker_done);
 }
 
