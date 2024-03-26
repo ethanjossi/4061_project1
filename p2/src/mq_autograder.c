@@ -242,13 +242,17 @@ int main(int argc, char *argv[]) {
     // TODO: Wait for all workers to finish and collect their results from message queue
     
     wait_for_workers(msqid, num_pairs_to_test, argv + 2);
-    // perror("Post WAIT");
     // TODO: Remove ALL output files (output/<executable>.<input>)
-    // for (int i = 0; i < total_params; i++) {
-    //     remove_output_files(results, num_executables, num_workers, argv[i+2]);
-    // }
-    unlink("output/");
-    // note: not correct arguments.
+    for (int i = 0; i < num_executables; i++) {
+        for (int j = 0; j < total_params; j++) {
+            char out_file[MESSAGE_SIZE];
+            char *exec_name = get_exe_name(results[i].exe_path);
+            sprintf(out_file, "output/%s.%d", exec_name, results[i].params_tested[j]);
+            if (unlink(out_file) != 0) {
+                perror("Error removing output file");
+            }
+        }
+    }
 
     write_results_to_file(results, num_executables, total_params);
 
